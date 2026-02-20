@@ -1,13 +1,14 @@
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 import type ChannelManager from './ChannelManager.js';
 import type {ObjectData, QueryOptions, RawChannelEntry} from './ChannelManager.js';
 import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
 import {Model} from './Model.js';
 
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 import type {WbcObservation} from '../recipes/WbcDiffRecipes.js';
 import {OEvent} from '../misc/OEvent.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 const MessageBus = createMessageBus('WbcDiffModel');
 
@@ -18,6 +19,8 @@ export default class WbcDiffModel extends Model {
     channelManager: ChannelManager;
     public static readonly channelId = 'wbc';
 
+    private readonly leuteModel: LeuteModel;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
     private disconnect: (() => void) | undefined;
 
     // @Override base class event
@@ -25,10 +28,11 @@ export default class WbcDiffModel extends Model {
         (timeOfEarliestChange: Date) => void
     >();
 
-    constructor(channelManager: ChannelManager) {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
 
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
     }
 
     /**
@@ -39,7 +43,9 @@ export default class WbcDiffModel extends Model {
     async init(): Promise<void> {
         this.state.assertCurrentState('Uninitialised');
 
-        await this.channelManager.createChannel(WbcDiffModel.channelId);
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
         this.disconnect = this.channelManager.onUpdated(this.handleOnUpdated.bind(this));
 
         this.state.triggerEvent('init');
@@ -90,7 +96,7 @@ export default class WbcDiffModel extends Model {
         }
 
         // post wbc measurement to channel
-        await this.channelManager.postToChannel(WbcDiffModel.channelId, wbcObservation, owner);
+        await this.channelManager.postToChannel(this.participantsHash!, wbcObservation, owner);
     }
 
     /**
@@ -100,7 +106,7 @@ export default class WbcDiffModel extends Model {
         this.state.assertCurrentState('Initialised');
 
         return await this.channelManager.getObjectsWithType('WbcObservation', {
-            channelId: WbcDiffModel.channelId
+            participants: this.participantsHash
         });
     }
 
@@ -115,7 +121,7 @@ export default class WbcDiffModel extends Model {
 
         yield* this.channelManager.objectIteratorWithType('WbcObservation', {
             ...queryOptions,
-            channelId: WbcDiffModel.channelId
+            participants: this.participantsHash
         });
     }
 
@@ -131,19 +137,19 @@ export default class WbcDiffModel extends Model {
     /**
      *  Handler function for the 'updated' event
      * @param channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param channelOwner
      * @param timeOfEarliestChange
      * @param data
      */
     private async handleOnUpdated(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
-        if (channelId === WbcDiffModel.channelId) {
+        if (channelParticipants === this.participantsHash) {
             this.onUpdated.emit(timeOfEarliestChange);
         }
     }

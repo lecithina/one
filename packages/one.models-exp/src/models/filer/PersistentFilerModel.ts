@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256IdHash, SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import {EventEmitter} from 'events';
 import type {ChannelInfo} from '../../recipes/ChannelRecipes.js';
 
@@ -13,12 +13,12 @@ import type {ChannelManager} from '../index.js';
 import PersistentFileSystem from '../../fileSystems/PersistentFileSystem.js';
 import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
 import type {RawChannelEntry} from '../ChannelManager.js';
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {
     PersistentFileSystemDirectory,
     PersistentFileSystemRoot
 } from '../../recipes/PersistentFileSystemRecipes.js';
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
+import type LeuteModel from '../Leute/LeuteModel.js';
 import {
     getObject,
     storeUnversionedObject
@@ -31,26 +31,23 @@ import {
  */
 export default class PersistentFilerModel extends EventEmitter {
     private readonly channelManager: ChannelManager;
-    private readonly fileSystemChannelId: string;
+    private readonly leuteModel: LeuteModel;
 
     private fs: PersistentFileSystem | null = null;
     private disconnect: (() => void) | undefined;
     private readonly storage: string | undefined;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
 
     /**
      *
      * @param {ChannelManager} channelManager
-     * @param channelId
+     * @param {LeuteModel} leuteModel
      * @param storage
      */
-    public constructor(
-        channelManager: ChannelManager,
-        channelId = 'mainFileSystemChannelId',
-        storage?: string
-    ) {
+    public constructor(channelManager: ChannelManager, leuteModel: LeuteModel, storage?: string) {
         super();
         this.channelManager = channelManager;
-        this.fileSystemChannelId = channelId;
+        this.leuteModel = leuteModel;
         this.storage = storage;
     }
 
@@ -59,6 +56,11 @@ export default class PersistentFilerModel extends EventEmitter {
      * @returns {Promise<void>}
      */
     public async init() {
+        // Get my identity and create channel with participants
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
+
         const root = await this.createRootDirectoryIfNotExists();
         this.fs = new PersistentFileSystem(root, this.storage);
         this.fs.onRootUpdate = this.boundOnFileSystemUpdateHandler.bind(this);
@@ -98,7 +100,7 @@ export default class PersistentFilerModel extends EventEmitter {
             const rootDirectory = await this.channelManager.getObjectsWithType(
                 'PersistentFileSystemRoot',
                 {
-                    channelId: this.fileSystemChannelId
+                    participants: this.participantsHash
                 }
             );
 
@@ -119,7 +121,7 @@ export default class PersistentFilerModel extends EventEmitter {
                     });
 
                     await this.channelManager.postToChannel(
-                        this.fileSystemChannelId,
+                        this.participantsHash!,
                         updatedRoot.obj
                     );
                     if (!this.fs) {
@@ -139,12 +141,10 @@ export default class PersistentFilerModel extends EventEmitter {
      * @private
      */
     private async createRootDirectoryIfNotExists(): Promise<PersistentFileSystemRoot> {
-        await this.channelManager.createChannel(this.fileSystemChannelId);
-
         const rootDirectory = await this.channelManager.getObjectsWithType(
             'PersistentFileSystemRoot',
             {
-                channelId: this.fileSystemChannelId
+                participants: this.participantsHash
             }
         );
 
@@ -161,7 +161,7 @@ export default class PersistentFilerModel extends EventEmitter {
                     entry: rootStored.hash
                 }
             });
-            await this.channelManager.postToChannel(this.fileSystemChannelId, root.obj);
+            await this.channelManager.postToChannel(this.participantsHash!, root.obj);
             return root.obj;
         }
         const rootHash = rootDirectory[rootDirectory.length - 1].dataHash;
@@ -172,19 +172,19 @@ export default class PersistentFilerModel extends EventEmitter {
      * Handler function for the 'updated' event
      * @return {Promise<void>}
      * @param _channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param _channelOwner
      * @param _timeOfEarliestChange
      * @param _data
      */
     private async handleOnUpdated(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         _timeOfEarliestChange: Date,
         _data: RawChannelEntry[]
     ): Promise<void> {
-        if (channelId === this.fileSystemChannelId) {
+        if (channelParticipants === this.participantsHash) {
             await serializeWithType('FileSystemLock', async () => {
                 if (!this.fs) {
                     throw new Error('Module was not instantiated');

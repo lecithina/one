@@ -171,7 +171,7 @@ export default class AccessModel extends Model {
             {
                 object: objectHash,
                 person: [],
-                group: [group.idHash],
+                hashGroup: [group.obj.hashGroup],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);

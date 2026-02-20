@@ -49,16 +49,51 @@ export async function startChumProtocol(
     objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>,
     importFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>
 ) {
-    console.log(`🚨 [startChumProtocol] FUNCTION ENTRY - conn.id=${conn.id}`);
-    // SURGICAL LOGGING: Check SharedArrayBuffer availability at function entry
-    MessageBus.send('log', `🔬 [startChumProtocol] ${conn.id}: ENTRY - SharedArrayBuffer availability check`);
-    MessageBus.send('log', `   - typeof SharedArrayBuffer: ${typeof SharedArrayBuffer}`);
-    MessageBus.send('log', `   - globalThis.SharedArrayBuffer: ${typeof globalThis.SharedArrayBuffer}`);
-    MessageBus.send('log', `   - window?.SharedArrayBuffer: ${typeof (globalThis as any).window?.SharedArrayBuffer}`);
-    MessageBus.send('log', `   - global?.SharedArrayBuffer: ${typeof (globalThis as any).global?.SharedArrayBuffer}`);
-    MessageBus.send('log', `   - self?.SharedArrayBuffer: ${typeof (globalThis as any).self?.SharedArrayBuffer}`);
+    const t0 = Date.now();
+    const role = initiatedLocally ? 'ACCEPTOR' : 'CREATOR';
+    MessageBus.send('log', `[${conn.id}] [CHUM] [${role}] Starting t=0ms`);
 
-    onProtocolStart.emit(
+    // Disable PromisePlugin queueing - CHUM uses websocket-promisifier for message handling,
+    // not waitForMessage(). Without this, messages pile up and overflow the queue.
+    conn.promisePlugin().disableQueueing();
+
+    const websocketPromisifierAPI = createWebsocketPromisifier(conn);
+    MessageBus.send('log', `[${conn.id}] [CHUM] [${role}] Promisifier created t=${Date.now() - t0}ms`);
+
+    // Control flow uses setupPromise to coordinate exporter registration with access rights setup:
+    // 1. Start CHUM with setupPromise - exporter registers immediately, getAccessibleRoots waits
+    // 2. Run emitAll() for access rights setup
+    // 3. Resolve setupPromise - getAccessibleRoots can now return data
+    //
+    // This eliminates the race condition where the remote importer queries our exporter
+    // before emitAll() completes (getProtocolVersion works immediately, getAccessibleRoots waits).
+
+    let resolveSetup: () => void;
+    const setupPromise = new Promise<void>(resolve => {
+        resolveSetup = resolve;
+    });
+
+    const t1 = Date.now();
+    const chumPromise = createChum({
+        connection: websocketPromisifierAPI,
+        localPersonId,
+        remotePersonId,
+        chumName: connectionRoutesGroupName,
+        localInstanceName: (await getIdObject(localInstanceId)).name,
+        remoteInstanceName: (await getIdObject(remoteInstanceId)).name,
+        keepRunning: true,
+        disableImporter,
+        disableExporter,
+        objectFilter,
+        importFilter,
+        setupPromise
+    }).promise;
+    MessageBus.send('log', `[${conn.id}] [CHUM] [${role}] createChum() returned t=${Date.now() - t0}ms (took ${Date.now() - t1}ms)`);
+
+    // Run emitAll() to set up access rights while exporter is already registered
+    const t2 = Date.now();
+    MessageBus.send('log', `[${conn.id}] [CHUM] [${role}] Calling emitAll (onProtocolStart) t=${Date.now() - t0}ms`);
+    await onProtocolStart.emitAll(
         initiatedLocally,
         localPersonId,
         localInstanceId,
@@ -66,45 +101,12 @@ export async function startChumProtocol(
         remoteInstanceId,
         'chum'
     );
+    MessageBus.send('log', `[${conn.id}] [CHUM] [${role}] emitAll complete t=${Date.now() - t0}ms (took ${Date.now() - t2}ms)`);
 
-    // CHUM synchronization barrier removed - not needed for multi-party P2P connections
-    // The CHUM protocol itself handles synchronization via its internal state machine
-    console.log(`[${conn.id}] Starting CHUM protocol (initiatedLocally=${initiatedLocally})`);
-    MessageBus.send('log', `[${conn.id}] Starting CHUM protocol (initiatedLocally=${initiatedLocally})`);
+    // Setup complete - unblock getAccessibleRoots
+    resolveSetup!();
+    MessageBus.send('log', `[${conn.id}] [CHUM] [${role}] 🔓 setupPromise resolved - exporter unblocked t=${Date.now() - t0}ms`);
 
-    // SURGICAL LOGGING: Check SharedArrayBuffer before createChum call
-    MessageBus.send('log', `🔬 [startChumProtocol] ${conn.id}: BEFORE createChum - SharedArrayBuffer check`);
-    MessageBus.send('log', `   - typeof SharedArrayBuffer: ${typeof SharedArrayBuffer}`);
-    MessageBus.send('log', `   - execution context: ${typeof globalThis} / ${typeof window} / ${typeof global}`);
-
-    // Core takes either the ws package or the default websocket
-    // depending on for what environment it was compiled. In this
-    // project we use the isomorphic-ws library for this. This is
-    // why we need to ignore the below error, because after compilation
-    // the types of the websockets will be the same.
-    const websocketPromisifierAPI = createWebsocketPromisifier(conn);
-
-    MessageBus.send('log', `🔬 [startChumProtocol] ${conn.id}: CALLING createChum now...`);
-
-    if (objectFilter) {
-        MessageBus.send('log', `[startChumProtocol] Using objectFilter for Group/Access filtering`);
-    }
-
-    await createChum({
-        connection: websocketPromisifierAPI,
-        localPersonId,
-        remotePersonId,
-
-        // used only for logging purpose
-        chumName: connectionRoutesGroupName,
-        localInstanceName: (await getIdObject(localInstanceId)).name,
-        remoteInstanceName: (await getIdObject(remoteInstanceId)).name,
-
-        keepRunning: true,
-        disableImporter,
-        disableExporter,
-        objectFilter,
-        importFilter
-    }).promise;
-    MessageBus.send('log', `🔬 [startChumProtocol] ${conn.id}: createChum completed successfully`);
+    await chumPromise;
+    MessageBus.send('log', `[${conn.id}] [CHUM] [${role}] 🏁 Protocol ended t=${Date.now() - t0}ms`);
 }

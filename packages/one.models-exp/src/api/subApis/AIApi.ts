@@ -5,9 +5,16 @@
 
 import type Models from '../utils/Models.js';
 import type { OneApi } from '../utils/types.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
 import type { ChatMessage } from '../../recipes/ChatRecipes.js';
+import type { Topic } from '../../recipes/ChatRecipes.js';
+import { storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import { storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import { createDefaultKeysIfNotExist } from '@refinio/one.core-exp/lib/keychain/keychain.js';
+import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import type { Profile } from '../../recipes/Leute/Profile.js';
+import type { Someone } from '../../recipes/Leute/Someone.js';
 
 export interface AIModel {
     id: string;
@@ -120,9 +127,13 @@ export default class AIApi {
 
     /**
      * Send a message as an AI to a topic
+     *
+     * @param topicIdHash - The Topic's computed idHash (as string)
+     * @param text - Message text
+     * @param modelId - AI model ID
      */
     async sendAIMessage(
-        topicId: string,
+        topicIdHash: SHA256IdHash<Topic>,
         text: string,
         modelId: string
     ): Promise<void> {
@@ -132,14 +143,14 @@ export default class AIApi {
         }
 
         // Create AI message with proper identity
-        const message = await this.createAIMessage(text, model.personId, topicId, modelId);
+        const message = await this.createAIMessage(text, model.personId, topicIdHash as string, modelId);
 
-        // Post to channel with AI as owner
-        await this.models.getChannelManager().postToChannel(
-            topicId,
-            message,
-            model.personId
-        );
+        // Resolve topic to get channel participants
+        const topicModel = this.models.getTopicModel();
+        const topicRoom = await topicModel.enterTopicRoom(topicIdHash);
+
+        // Post message through TopicRoom which handles participants resolution
+        await topicRoom.sendMessage(text, model.personId);
     }
 
     /**
@@ -160,40 +171,43 @@ export default class AIApi {
     }
 
     /**
-     * Create or retrieve a topic for AI conversation
+     * Create or retrieve a topic for AI conversation.
+     * Returns the topic idHash for the P2P conversation with the AI.
      */
-    async getOrCreateAITopic(modelId: string): Promise<string> {
+    async getOrCreateAITopic(modelId: string): Promise<SHA256IdHash<Topic>> {
         const model = this.aiModels.get(modelId);
         if (!model || !model.personId) {
             throw new Error(`AI model ${modelId} not registered`);
         }
 
-        // Get current user's person ID
-        const myPersonId = await this.models.getLeuteModel().myMainIdentity();
-        
-        // Create 1-to-1 topic between user and AI
-        const topic = await this.models.getTopicModel().createOneToOneTopic(
-            myPersonId,
-            model.personId
-        );
-        
-        return topic.id;
+        // Create P2P topic between user and AI
+        const myId = await this.models.getLeuteModel().myMainIdentity();
+        const topic = await this.models.getTopicModel().createP2PTopic([myId, model.personId]);
+
+        // Return computed topic idHash
+        return await calculateIdHashOfObj(topic) as SHA256IdHash<Topic>;
     }
 
     // Private helper methods
 
     private async createAIPersonId(model: AIModel): Promise<SHA256IdHash<Person>> {
-        const { calculateIdHashOfObj } = await import('@refinio/one.core-exp/lib/util/object.js');
-        const { ensureIdHash } = await import('@refinio/one.core-exp/lib/util/type-checks.js');
-        
         const personObj: Person = {
             $type$: 'Person' as const,
             email: `${model.id.replace(/[^a-z0-9]/gi, '-')}@ai.local`,
             name: model.displayName || model.name
         };
-        
-        const idHash = await calculateIdHashOfObj(personObj);
-        return ensureIdHash<Person>(idHash);
+
+        // Store the Person object to get the ID hash
+        const personResult = await storeVersionedObject(personObj);
+        const personId = personResult.idHash;
+
+        // Create signing keys for the AI so it can sign messages
+        // This is required for AffirmationCertificates when posting to channels
+        await createDefaultKeysIfNotExist(personId, 'owner');
+
+        console.log(`[AIApi] Created AI person ${model.name} with ID ${personId.substring(0, 16)} and signing keys`);
+
+        return personId;
     }
 
     private async createAIContact(model: AIModel, personId: SHA256IdHash<Person>): Promise<void> {
@@ -207,32 +221,53 @@ export default class AIApi {
             // Someone doesn't exist, create it
         }
 
-        // Create Profile and Someone for AI
-        const ProfileModel = (await import('../../models/Leute/ProfileModel.js')).default;
-        const profile = await ProfileModel.constructWithNewProfile(
-            personId,
-            await this.models.getLeuteModel().myMainIdentity(),
-            'default'
-        );
+        const leuteModel = this.models.getLeuteModel();
 
-        // Add display name
-        profile.personDescriptions.push({
-            $type$: 'PersonName',
+        // Create PersonName
+        const personNameResult = await storeUnversionedObject({
+            $type$: 'PersonName' as const,
             name: model.displayName || model.name
         });
 
-        await profile.saveAndLoad();
+        // Create Profile with AI as BOTH personId AND owner
+        const profileObj: Profile = {
+            $type$: 'Profile',
+            profileId: 'default',
+            personId: personId,
+            owner: personId,  // AI owns its own profile for signing
+            communicationEndpoint: [],
+            personDescription: [personNameResult.hash]
+        };
+        const profileResult = await storeVersionedObject(profileObj);
+
+        // Create TrustKeysCertificate for the AI's profile
+        if (profileResult.hash && leuteModel.trust) {
+            try {
+                await leuteModel.trust.certify('TrustKeysCertificate', {
+                    profile: profileResult.hash
+                });
+                await leuteModel.trust.affirm(profileResult.hash, personId);
+                console.log(`[AIApi] Created certificates for AI profile`);
+            } catch (certError) {
+                console.warn(`[AIApi] Failed to create certificates for AI:`, certError);
+            }
+        }
 
         // Create Someone
-        const SomeoneModel = (await import('../../models/Leute/SomeoneModel.js')).default;
-        const someone = await SomeoneModel.constructWithNewSomeone(
-            this.models.getLeuteModel(),
-            `ai-${model.id}`,
-            profile
-        );
+        // someoneId MUST be personId to avoid duplicates across contact creation paths
+        const identitiesMap = new Map<SHA256IdHash<Person>, Set<SHA256IdHash<Profile>>>();
+        identitiesMap.set(personId, new Set([profileResult.idHash]));
+        const someoneObj: Someone = {
+            $type$: 'Someone',
+            someoneId: personId,
+            mainProfile: profileResult.idHash,
+            identities: identitiesMap
+        };
+        const someoneResult = await storeVersionedObject(someoneObj);
 
         // Add to contacts
-        await this.models.getLeuteModel().addSomeoneElse(someone.idHash);
+        await leuteModel.addSomeoneElse(someoneResult.idHash);
+        console.log(`[AIApi] Created AI contact: ${model.name} (${personId.substring(0, 16)})`);
     }
 
     private async createAIMessage(

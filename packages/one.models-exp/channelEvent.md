@@ -243,7 +243,7 @@ It provides two main logging functions:
 To enable and capture debug output from the Channel Event System:
 
 ```typescript
-import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
 
 const MessageBus = createMessageBus('dummy');
 

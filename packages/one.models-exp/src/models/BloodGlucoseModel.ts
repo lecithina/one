@@ -2,22 +2,23 @@
  * @author Sebastian Ganea <sebastian.ganea@refinio.net>
  */
 
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256IdHash, SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 import type ChannelManager from './ChannelManager.js';
 import type {ObjectData, QueryOptions, RawChannelEntry} from './ChannelManager.js';
 import {Model} from './Model.js';
 
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {BloodGlucose} from '../recipes/BloodGlucoseRecipes.js';
 import {OEvent} from '../misc/OEvent.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 export default class BloodGlucoseModel extends Model {
     private disconnect: (() => void) | undefined;
     private readonly channelManager: ChannelManager;
-    public static readonly channelId = 'bloodGlucose';
+    private readonly leuteModel: LeuteModel;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
 
     // @Override base class event
     public onUpdated: OEvent<(timeOfEarliestChange: Date) => void> = new OEvent<
@@ -28,11 +29,13 @@ export default class BloodGlucoseModel extends Model {
      * Construct a new instance
      *
      * @param channelManager - The channel manager instance
+     * @param leuteModel - The leute model for identity access
      */
-    constructor(channelManager: ChannelManager) {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
 
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
     }
 
     /**
@@ -41,7 +44,9 @@ export default class BloodGlucoseModel extends Model {
     async init(): Promise<void> {
         this.state.assertCurrentState('Uninitialised');
 
-        await this.channelManager.createChannel(BloodGlucoseModel.channelId);
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
         this.disconnect = this.channelManager.onUpdated(this.handleChannelUpdate.bind(this));
         this.state.triggerEvent('init');
     }
@@ -54,7 +59,7 @@ export default class BloodGlucoseModel extends Model {
         this.state.assertCurrentState('Initialised');
 
         await this.channelManager.postToChannel(
-            BloodGlucoseModel.channelId,
+            this.participantsHash!,
             BGSampleObject,
             undefined,
             BGSampleObject.startTimestamp
@@ -70,7 +75,7 @@ export default class BloodGlucoseModel extends Model {
 
         return await this.channelManager.getObjectsWithType('BloodGlucose', {
             omitData: true,
-            channelId: BloodGlucoseModel.channelId
+            participants: this.participantsHash
         });
     }
 
@@ -81,7 +86,7 @@ export default class BloodGlucoseModel extends Model {
 
         return await this.channelManager.getObjectsWithType('BloodGlucose', {
             ...queryOptions,
-            channelId: BloodGlucoseModel.channelId
+            participants: this.participantsHash
         });
     }
 
@@ -109,7 +114,7 @@ export default class BloodGlucoseModel extends Model {
 
         yield* this.channelManager.objectIteratorWithType('BloodGlucose', {
             ...queryOptions,
-            channelId: BloodGlucoseModel.channelId
+            participants: this.participantsHash
         });
     }
 
@@ -123,7 +128,7 @@ export default class BloodGlucoseModel extends Model {
         let lastBloodGlucoseStartimestamp = 0;
         const bloodGlucose = await this.channelManager.getObjectsWithType('BloodGlucose', {
             count: 1,
-            channelId: BloodGlucoseModel.channelId
+            participants: this.participantsHash
         });
 
         if (bloodGlucose.length > 0 && bloodGlucose[0].data.startTimestamp) {
@@ -148,19 +153,19 @@ export default class BloodGlucoseModel extends Model {
     /**
      * Handler function for the 'updated' event
      * @param _channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param _channelOwner
      * @param timeOfEarliestChange
      * @param _data
      */
     private async handleChannelUpdate(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
-        if (channelId === BloodGlucoseModel.channelId) {
+        if (channelParticipants === this.participantsHash) {
             this.onUpdated.emit(timeOfEarliestChange);
         }
     }

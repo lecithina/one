@@ -7,6 +7,7 @@ import {
 } from '@refinio/one.core-exp/lib/keychain/keychain.js';
 import type {
     Group,
+    HashGroup,
     Instance,
     Keys,
     OneVersionedObjectTypeNames,
@@ -380,7 +381,10 @@ export default class LeuteModel extends Model {
             throw new Error('Leute model is not initialized');
         }
 
-        this.leute.other = this.leute.other.filter(o => o !== other);
+        // Use structuredClone to create a deep copy that's not frozen
+        const updatedLeute = structuredClone(this.leute);
+        updatedLeute.other = updatedLeute.other.filter(o => o !== other);
+        this.leute = updatedLeute as Leute;
         await this.saveAndLoad();
     }
 
@@ -972,7 +976,7 @@ export default class LeuteModel extends Model {
 
         const objectDatas = imagesWithPersonId.map(imageWithPersonId => {
             return {
-                channelId: '',
+                channelParticipants: ZERO_HASH as SHA256Hash<HashGroup<Person>>,
                 channelOwner: ZERO_HASH as SHA256IdHash<Person>,
                 channelEntryHash: ZERO_HASH as SHA256Hash<LinkedListEntry>,
                 id: '',
@@ -1021,7 +1025,7 @@ export default class LeuteModel extends Model {
 
         const objectDatas = statusesWithPersonId.map(statusWithPersonId => {
             return {
-                channelId: '',
+                channelParticipants: ZERO_HASH as SHA256Hash<HashGroup<Person>>,
                 channelOwner: ZERO_HASH as SHA256IdHash<Person>,
                 channelEntryHash: ZERO_HASH as SHA256Hash<LinkedListEntry>,
                 id: '',
@@ -1081,11 +1085,13 @@ export default class LeuteModel extends Model {
         object: SHA256Hash,
         group: SHA256IdHash<Group>
     ): Promise<void> {
+        // Load Group to get its HashGroup hash for reverse map lookup
+        const groupResult = await getObjectByIdHash(group);
         await createAccess([
             {
                 object,
                 person: [],
-                group: [group],
+                hashGroup: [groupResult.obj.hashGroup],
                 mode: SET_ACCESS_MODE.ADD
             }
         ]);
@@ -1095,11 +1101,13 @@ export default class LeuteModel extends Model {
         id: SHA256IdHash,
         group: SHA256IdHash<Group>
     ): Promise<void> {
+        // Load Group to get its HashGroup hash for reverse map lookup
+        const groupResult = await getObjectByIdHash(group);
         await createAccess([
             {
                 id,
                 person: [],
-                group: [group],
+                hashGroup: [groupResult.obj.hashGroup],
                 mode: SET_ACCESS_MODE.ADD
             }
         ]);

@@ -1,22 +1,27 @@
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 import {Model} from './Model.js';
 import type ChannelManager from './ChannelManager.js';
 import type {ObjectData, RawChannelEntry} from './ChannelManager.js';
 import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 import type {AudioExercise} from '../recipes/AudioExerciseRecipes.js';
 import type {QueryOptions} from './ChannelManager.js';
 import {OEvent} from '../misc/OEvent.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 export default class AudioExerciseModel extends Model {
     public static readonly channelId = 'audioExercise';
 
     channelManager: ChannelManager;
+    private readonly leuteModel: LeuteModel;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
     private disconnect: (() => void) | undefined;
 
-    constructor(channelManager: ChannelManager) {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
     }
 
     // @Override base class event
@@ -30,7 +35,9 @@ export default class AudioExerciseModel extends Model {
     async init(): Promise<void> {
         this.state.assertCurrentState('Uninitialised');
 
-        await this.channelManager.createChannel(AudioExerciseModel.channelId);
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
         this.disconnect = this.channelManager.onUpdated(this.handleChannelUpdate.bind(this));
 
         this.state.triggerEvent('init');
@@ -57,7 +64,7 @@ export default class AudioExerciseModel extends Model {
 
         /** store the audio exercise object in one **/
         await this.channelManager.postToChannel(
-            AudioExerciseModel.channelId,
+            this.participantsHash!,
             {
                 $type$: 'AudioExercise',
                 name: audioFileName
@@ -74,7 +81,7 @@ export default class AudioExerciseModel extends Model {
         this.state.assertCurrentState('Initialised');
 
         return await this.channelManager.getObjectsWithType('AudioExercise', {
-            channelId: AudioExerciseModel.channelId
+            participants: this.participantsHash
         });
     }
 
@@ -89,26 +96,26 @@ export default class AudioExerciseModel extends Model {
 
         yield* this.channelManager.objectIteratorWithType('AudioExercise', {
             ...queryOptions,
-            channelId: AudioExerciseModel.channelId
+            participants: this.participantsHash
         });
     }
 
     /**
      * Handler-function for the 'updated' event
      * @param _channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param _channelOwner
      * @param timeOfEarliestChange
      * @param _data
      */
     private async handleChannelUpdate(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
-        if (channelId === AudioExerciseModel.channelId) {
+        if (channelParticipants === this.participantsHash) {
             this.onUpdated.emit(timeOfEarliestChange);
         }
     }

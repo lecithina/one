@@ -1,21 +1,23 @@
 import {createAccess} from '@refinio/one.core-exp/lib/access.js';
 import {getInstanceOwnerIdHash} from '@refinio/one.core-exp/lib/instance.js';
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 import {SET_ACCESS_MODE} from '@refinio/one.core-exp/lib/storage-base-common.js';
 import {
     getObjectByIdHash,
     getObjectByIdObj,
     storeVersionedObject
 } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
 import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256IdHash, SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import {OEvent} from '../../misc/OEvent.js';
 import type {ChannelInfo} from '../../recipes/ChannelRecipes.js';
 
 import type {Demand, Supply} from '../../recipes/MatchingRecipes.js';
 import type {RawChannelEntry} from '../ChannelManager.js';
 import type ChannelManager from '../ChannelManager.js';
+import type LeuteModel from '../Leute/LeuteModel.js';
 import {Model} from '../Model.js';
 
 /**
@@ -36,6 +38,7 @@ export default abstract class MatchingModel extends Model {
     >();
 
     protected channelManager: ChannelManager;
+    protected leuteModel: LeuteModel;
     protected me: SHA256IdHash<Person>;
     public static readonly channelId = 'matching';
 
@@ -46,11 +49,13 @@ export default abstract class MatchingModel extends Model {
     protected demandMapName = 'DemandMap';
 
     private disconnect: (() => void) | undefined;
+    protected participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
 
-    protected constructor(channelManager: ChannelManager) {
+    protected constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
 
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
         const me = getInstanceOwnerIdHash();
         if (me === undefined) {
             throw new Error('There is no instance owner.');
@@ -64,7 +69,9 @@ export default abstract class MatchingModel extends Model {
     abstract init(): Promise<void>;
 
     protected async startMatchingChannel(): Promise<void> {
-        await this.channelManager.createChannel(MatchingModel.channelId);
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
         this.disconnect = this.channelManager.onUpdated(this.handleUpdate.bind(this));
     }
 
@@ -106,11 +113,11 @@ export default abstract class MatchingModel extends Model {
             const setAccessParam = {
                 id: await calculateIdHashOfObj({
                     $type$: 'ChannelInfo',
-                    id: MatchingModel.channelId,
+                    participants: this.participantsHash!,
                     owner: this.me
                 }),
                 person,
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             };
             // check whether a channel with this id exists
@@ -119,9 +126,10 @@ export default abstract class MatchingModel extends Model {
             await createAccess([setAccessParam]);
 
             // TODO: should we give access to matching server to the contacts channel?
+            // Note: This would need to use the actual contacts channel participants hash
             setAccessParam.id = await calculateIdHashOfObj({
                 $type$: 'ChannelInfo',
-                id: 'contacts',
+                participants: this.participantsHash!,
                 owner: this.me
             });
             // check whether a channel with this id exists
@@ -359,19 +367,19 @@ export default abstract class MatchingModel extends Model {
     /**
      *  Handler function for the 'updated' event
      * @param channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param channelOwner
      * @param timeOfEarliestChange
      * @param data
      */
     private async handleUpdate(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
-        if (channelId === MatchingModel.channelId) {
+        if (channelParticipants === this.participantsHash) {
             this.onUpdated.emit(timeOfEarliestChange);
         }
     }

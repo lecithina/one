@@ -5,8 +5,9 @@ import type {ObjectData, QueryOptions} from './ChannelManager.js';
 import {OEvent} from '../misc/OEvent.js';
 import {Model} from './Model.js';
 
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 import type {Questionnaire as QuestionnaireRecipe} from '../recipes/QuestionnaireRecipes/QuestionnaireRecipes.js';
 import {
@@ -57,9 +58,10 @@ export default class QuestionnaireModel extends Model {
      */
 
     private channelManager: ChannelManager;
-    public static readonly channelId = 'questionnaireResponse';
+    private readonly leuteModel: LeuteModel;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
+    private incompleteParticipantsHash: SHA256Hash<HashGroup<Person>> | undefined;
     private readonly availableQuestionnaires: Questionnaire[];
-    private readonly incompleteResponsesChannelId: string;
     private disconnect: (() => void) | undefined;
 
     // @Override base class event
@@ -71,13 +73,14 @@ export default class QuestionnaireModel extends Model {
      * Construct a new instance
      *
      * @param channelManager - The channel manager instance
+     * @param leuteModel - The leute model for identity access
      */
-    constructor(channelManager: ChannelManager) {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
 
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
         this.availableQuestionnaires = [];
-        this.incompleteResponsesChannelId = 'incompleteQuestionnaireResponse';
     }
 
     /**
@@ -89,8 +92,11 @@ export default class QuestionnaireModel extends Model {
         this.state.assertCurrentState('Uninitialised');
         this.state.triggerEvent('init');
 
-        await this.channelManager.createChannel(QuestionnaireModel.channelId);
-        await this.channelManager.createChannel(this.incompleteResponsesChannelId);
+        const myId = await this.leuteModel.myMainIdentity();
+        const mainChannel = await this.channelManager.createChannel([myId]);
+        this.participantsHash = mainChannel.participantsHash;
+        const incompleteChannel = await this.channelManager.createChannel([myId]);
+        this.incompleteParticipantsHash = incompleteChannel.participantsHash;
         this.disconnect = this.channelManager.onUpdated(this.handleOnUpdated.bind(this));
     }
 
@@ -271,17 +277,9 @@ export default class QuestionnaireModel extends Model {
         // We decided not to do any validation here, because it is done by the questionnaire builder.
         // If you post something wrong, then shame on you :-)
 
-        // Create channel if owner is not the default owner.
-        if (
-            owner !== undefined &&
-            (await this.channelManager.hasChannel(QuestionnaireModel.channelId, owner))
-        ) {
-            await this.channelManager.createChannel(QuestionnaireModel.channelId, owner);
-        }
-
         // Post the result to the one instance
         await this.channelManager.postToChannel(
-            QuestionnaireModel.channelId,
+            this.participantsHash!,
             {
                 $type$: questionnaireResponsesType,
                 name,
@@ -309,7 +307,7 @@ export default class QuestionnaireModel extends Model {
             // QuestionnaireResponses is intentionally cast into QuestionnaireResponses_2_0_0
             // QuestionnaireResponses_2_0_0 only has additions
             types: questionnaireResponsesTypes,
-            channelId: QuestionnaireModel.channelId
+            participants: this.participantsHash
         }) as unknown as ObjectData<QuestionnaireResponses>[];
     }
 
@@ -327,7 +325,7 @@ export default class QuestionnaireModel extends Model {
             // QuestionnaireResponses is intentionally cast into QuestionnaireResponses_2_0_0
             // QuestionnaireResponses_2_0_0 only has additions
             types: questionnaireResponsesTypes,
-            channelId: QuestionnaireModel.channelId
+            participants: this.participantsHash
         }) as unknown as AsyncIterableIterator<ObjectData<LatestQuestionnaireResponses>>;
     }
 
@@ -343,7 +341,7 @@ export default class QuestionnaireModel extends Model {
             // QuestionnaireResponses is intentionally cast into QuestionnaireResponses_2_0_0
             // QuestionnaireResponses_2_0_0 only has additions
             types: questionnaireResponsesTypes,
-            channelId: QuestionnaireModel.channelId,
+            participants: this.participantsHash,
             id
         }) as unknown as AsyncIterableIterator<ObjectData<LatestQuestionnaireResponses>>;
 
@@ -388,7 +386,7 @@ export default class QuestionnaireModel extends Model {
         this.state.assertCurrentState('Initialised');
 
         // Post the result to the one instance
-        await this.channelManager.postToChannel(this.incompleteResponsesChannelId, {
+        await this.channelManager.postToChannel(this.incompleteParticipantsHash!, {
             $type$: questionnaireResponsesType,
             name,
             type,
@@ -414,7 +412,7 @@ export default class QuestionnaireModel extends Model {
             // QuestionnaireResponses is intentionally cast into QuestionnaireResponses_2_0_0
             // QuestionnaireResponses_2_0_0 only has additions
             types: questionnaireResponsesTypes,
-            channelId: this.incompleteResponsesChannelId,
+            participants: this.incompleteParticipantsHash,
             from: since
         }) as unknown as AsyncIterableIterator<ObjectData<LatestQuestionnaireResponses>>;
 
@@ -457,7 +455,7 @@ export default class QuestionnaireModel extends Model {
     public async markIncompleteResponseAsComplete(type: string): Promise<void> {
         this.state.assertCurrentState('Initialised');
 
-        await this.channelManager.postToChannel(this.incompleteResponsesChannelId, {
+        await this.channelManager.postToChannel(this.incompleteParticipantsHash!, {
             $type$: questionnaireResponsesType,
             type: type,
             response: []
@@ -467,26 +465,26 @@ export default class QuestionnaireModel extends Model {
     /**
      * Handler function for the 'updated' event
      * @param _channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param _channelOwner
      * @param timeOfEarliestChange
      * @param _data
      */
     private async handleOnUpdated(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
         this.state.assertCurrentState('Initialised');
 
         if (
-            channelId === QuestionnaireModel.channelId ||
-            channelId === this.incompleteResponsesChannelId
+            channelParticipants === this.participantsHash ||
+            channelParticipants === this.incompleteParticipantsHash
         ) {
             this.onUpdated.emit(timeOfEarliestChange);
-            if (channelId === this.incompleteResponsesChannelId) {
+            if (channelParticipants === this.incompleteParticipantsHash) {
                 this.onIncompleteResponse.emit();
             }
         }

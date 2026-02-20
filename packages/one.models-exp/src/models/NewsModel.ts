@@ -3,9 +3,10 @@ import type {ObjectData, RawChannelEntry} from './ChannelManager.js';
 import type {News as OneNews} from '../recipes/NewsRecipes.js';
 import {Model} from './Model.js';
 import {OEvent} from '../misc/OEvent.js';
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 /**
  * This represents the model of a news for now
@@ -43,6 +44,9 @@ export default class NewsModel extends Model {
 
     channelManager: ChannelManager;
 
+    private readonly leuteModel: LeuteModel;
+    private feedbackParticipantsHash: SHA256Hash<HashGroup<Person>> | undefined;
+    private newsParticipantsHash: SHA256Hash<HashGroup<Person>> | undefined;
     private disconnect: (() => void) | undefined;
 
     // @Override base class event
@@ -50,10 +54,11 @@ export default class NewsModel extends Model {
         (timeOfEarliestChange: Date) => void
     >();
 
-    constructor(channelManager: ChannelManager) {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
 
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
     }
 
     /**
@@ -63,8 +68,11 @@ export default class NewsModel extends Model {
     async init(): Promise<void> {
         this.state.assertCurrentState('Uninitialised');
 
-        await this.channelManager.createChannel('feedbackChannel');
-        await this.channelManager.createChannel('newsChannel');
+        const myId = await this.leuteModel.myMainIdentity();
+        const feedbackChannel = await this.channelManager.createChannel([myId]);
+        this.feedbackParticipantsHash = feedbackChannel.participantsHash;
+        const newsChannel = await this.channelManager.createChannel([myId]);
+        this.newsParticipantsHash = newsChannel.participantsHash;
         this.disconnect = this.channelManager.onUpdated(this.handleOnUpdated.bind(this));
 
         this.state.triggerEvent('init');
@@ -85,26 +93,26 @@ export default class NewsModel extends Model {
     async addNews(content: string): Promise<void> {
         this.state.assertCurrentState('Initialised');
 
-        await this.postContent('newsChannel', content);
+        await this.postContent(this.newsParticipantsHash!, content);
     }
 
     async addFeedback(content: string): Promise<void> {
         this.state.assertCurrentState('Initialised');
 
-        await this.postContent('feedbackChannel', content);
+        await this.postContent(this.feedbackParticipantsHash!, content);
     }
 
     /**
      *
-     * retrieve the news or feedback depending on the channel id provided
+     * retrieve the news or feedback depending on the participants hash provided
      */
-    async entries(channelId: string): Promise<ObjectData<News>[]> {
+    async entries(participantsHash: SHA256Hash<HashGroup<Person>>): Promise<ObjectData<News>[]> {
         this.state.assertCurrentState('Initialised');
 
         const objects: ObjectData<News>[] = [];
 
         const oneObjects = await this.channelManager.getObjectsWithType('News', {
-            channelId: channelId
+            participants: participantsHash
         });
 
         for (const oneObject of oneObjects) {
@@ -115,27 +123,27 @@ export default class NewsModel extends Model {
         return objects;
     }
 
-    private async postContent(channelId: string, content: string): Promise<void> {
-        await this.channelManager.postToChannel(channelId, convertToOne({content: content}));
+    private async postContent(participantsHash: SHA256Hash<HashGroup<Person>>, content: string): Promise<void> {
+        await this.channelManager.postToChannel(participantsHash, convertToOne({content: content}));
         this.onUpdated.emit(new Date());
     }
 
     /**
      *  Handler function for the 'updated' event
      * @param _channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param _channelOwner
      * @param timeOfEarliestChange
      * @param _data
      */
     private async handleOnUpdated(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
-        if (channelId === 'feedbackChannel' || channelId === 'newsChannel') {
+        if (channelParticipants === this.feedbackParticipantsHash || channelParticipants === this.newsParticipantsHash) {
             this.onUpdated.emit(timeOfEarliestChange);
         }
     }

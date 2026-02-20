@@ -2,9 +2,11 @@ import {expect} from 'chai';
 
 import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
 import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
-import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {getObject, storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
 import {getVersionsNodes} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type {HashGroup, Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 
 import ChannelManager from '../lib/models/ChannelManager.js';
 import type {ObjectData, RawChannelEntry} from '../lib/models/ChannelManager.js';
@@ -13,9 +15,22 @@ import type {BodyTemperature} from '../lib/recipes/BodyTemperatureRecipe.js';
 import * as StorageTestInit from './_helpers.js';
 import TestModel from './utils/TestModel.js';
 import {wait} from '@refinio/one.core-exp/lib/util/promise.js';
+import {createTestIdentity} from './utils/createTestIdentity.js';
 
 let channelManager: ChannelManager;
 let testModel: TestModel;
+
+// Channel participants hashes for testing
+let firstHash: SHA256Hash<HashGroup<Person>>;
+let secondHash: SHA256Hash<HashGroup<Person>>;
+let thirdHash: SHA256Hash<HashGroup<Person>>;
+let fourthHash: SHA256Hash<HashGroup<Person>>;
+
+// Test person IDs
+let person1: SHA256IdHash<Person>;
+let person2: SHA256IdHash<Person>;
+let person3: SHA256IdHash<Person>;
+let person4: SHA256IdHash<Person>;
 
 // ######## SPECIALLY FORMATTED LOGGING ########
 const enableLogging = false;
@@ -71,24 +86,19 @@ if (enableLogging) {
     });
 }
 
-// async function buildChannelInfo(dataHashes: SHA256Hash<CreationTime>[]): Promise<ChannelInfo> {
-//     let previous: SHA256Hash<ChannelEntry> | undefined = undefined;
-//     for (const dataHash of dataHashes) {
-//         previous = (
-//             await storeUnversionedObject({
-//                 $type$: 'ChannelEntry',
-//                 data: dataHash,
-//                 previous
-//             })
-//         ).hash;
-//     }
-//     return {
-//         $type$: 'ChannelInfo',
-//         owner: getInstanceOwnerIdHash()!,
-//         id: 'mergetest',
-//         head: previous
-//     };
-// }
+/**
+ * Helper to create a HashGroup and return its hash
+ */
+async function createParticipantsHash(
+    participants: SHA256IdHash<Person>[]
+): Promise<SHA256Hash<HashGroup<Person>>> {
+    const hashGroup: HashGroup<Person> = {
+        $type$: 'HashGroup',
+        person: new Set(participants)
+    };
+    const result = await storeUnversionedObject(hashGroup);
+    return result.hash;
+}
 
 // ######## SPECIALLY FORMATTED LOGGING - END ########
 
@@ -99,6 +109,22 @@ describe('Channel Manager test', () => {
         await model.init(undefined);
         testModel = model;
         channelManager = model.channelManager;
+
+        // Create test persons for different channels
+        const id1 = await createTestIdentity('test1@example.com');
+        const id2 = await createTestIdentity('test2@example.com');
+        const id3 = await createTestIdentity('test3@example.com');
+        const id4 = await createTestIdentity('test4@example.com');
+        person1 = id1.person;
+        person2 = id2.person;
+        person3 = id3.person;
+        person4 = id4.person;
+
+        // Create participant hashes for different channels
+        firstHash = await createParticipantsHash([person1]);
+        secondHash = await createParticipantsHash([person2]);
+        thirdHash = await createParticipantsHash([person3]);
+        fourthHash = await createParticipantsHash([person4]);
     });
 
     after(async () => {
@@ -108,10 +134,10 @@ describe('Channel Manager test', () => {
     });
 
     it('should create channels and init channelManager', async () => {
-        await channelManager.createChannel('first');
-        await channelManager.createChannel('second');
-        await channelManager.createChannel('third');
-        await channelManager.createChannel('fourth');
+        await channelManager.createChannel([person1]);
+        await channelManager.createChannel([person2]);
+        await channelManager.createChannel([person3]);
+        await channelManager.createChannel([person4]);
     });
 
     it('should get zero objects by iterator', async () => {
@@ -123,12 +149,12 @@ describe('Channel Manager test', () => {
     }).timeout(5000);
 
     it('should add data to created channels', async () => {
-        await channelManager.postToChannel('first', {$type$: 'BodyTemperature', temperature: 1});
-        await channelManager.postToChannel('second', {$type$: 'BodyTemperature', temperature: 2});
-        await channelManager.postToChannel('third', {$type$: 'BodyTemperature', temperature: 3});
-        await channelManager.postToChannel('third', {$type$: 'BodyTemperature', temperature: 4});
-        await channelManager.postToChannel('second', {$type$: 'BodyTemperature', temperature: 5});
-        await channelManager.postToChannel('first', {$type$: 'BodyTemperature', temperature: 6});
+        await channelManager.postToChannel(firstHash, {$type$: 'BodyTemperature', temperature: 1});
+        await channelManager.postToChannel(secondHash, {$type$: 'BodyTemperature', temperature: 2});
+        await channelManager.postToChannel(thirdHash, {$type$: 'BodyTemperature', temperature: 3});
+        await channelManager.postToChannel(thirdHash, {$type$: 'BodyTemperature', temperature: 4});
+        await channelManager.postToChannel(secondHash, {$type$: 'BodyTemperature', temperature: 5});
+        await channelManager.postToChannel(firstHash, {$type$: 'BodyTemperature', temperature: 6});
         await wait(1000);
     });
 
@@ -174,24 +200,6 @@ describe('Channel Manager test', () => {
                 creationTime: 1614170581769
             }
         ];
-        // const X = [
-        //     {
-        //         channelEntryHash:
-        //             '646f91d9a141227488e5249b09ca23bfb159e9d5b4e5977781581b966b03b363',
-        //         creationTimeHash:
-        //             'b5d0d2ccc210930438d8109466d7816566307b94aa302927c2645a8027abab87',
-        //         creationTime: 1614174911147
-        //     }
-        // ];
-        // const Y = [
-        //     {
-        //         channelEntryHash:
-        //             '38cb1f4e0059a6f4112ea68f007a1403e75e77129c6575ba735722e25bda07b3',
-        //         creationTimeHash:
-        //             '1547e5350908a3de7f655d255cd93af0e7623ad0330bbfbd3aefab7bc98630db',
-        //         creationTime: 1614773672411
-        //     }
-        // ];
         const Z = [
             {
                 channelEntryHash:
@@ -219,8 +227,6 @@ describe('Channel Manager test', () => {
         const iter = ChannelManager.mergeIteratorMostCurrent(
             [
                 valueGenerator(W as RawChannelEntry[]),
-                //valueGenerator(X as RawChannelEntry[]),
-                //valueGenerator(Y as RawChannelEntry[]),
                 valueGenerator(Z as RawChannelEntry[])
             ],
             true
@@ -232,54 +238,6 @@ describe('Channel Manager test', () => {
         }
         expect(i).to.be.equal(4);
     });
-
-    // This test tries to replicate this setup, because it doesn't work right.
-    // W: A -> B -> C -> D -> E -> ...
-    // X: C
-    // Y: A
-    // Z: A -> B -> C
-    /*    it('MergeBugTest', async () => {
-        await wait(1000);
-
-        const owner = getInstanceOwnerIdHash();
-        console.log('owner', owner);
-
-        const channelInfo = await getObjectByIdObj({
-            $type$: 'ChannelInfo',
-            owner,
-            id: 'mergetest'
-        });
-        console.log('channelInfo', channelInfo);
-
-        const WRawEntries: ObjectData<BodyTemperature>[] = [];
-        for await (const entry of channelManager.entryIterator(channelInfo)) {
-            WRawEntries.push(entry);
-        }
-
-        const XChannelInfo = buildChannelInfo(
-            [WRawEntries[2].creationTimeHash]
-        )
-        const YChannelInfo = buildChannelInfo(
-            [WRawEntries[0].creationTimeHash]
-        )
-        const ZChannelInfo = buildChannelInfo(
-            [WRawEntries[0].creationTimeHash, WRawEntries[1].creationTimeHash, WRawEntries[2].creationTimeHash]
-        )
-
-
-        await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            XChannelInfo, YChannelInfo, ZChannelInfo
-        )
-
-        await wait(1000);
-
-        console.log([await channelManager.getObjects({ channelId: 'mergetest' })]);
-    });
-    */
 
     it('should get objects with iterator', async () => {
         async function arrayFromAsync(
@@ -301,7 +259,7 @@ describe('Channel Manager test', () => {
         // Check first channel
         const firstValues = await arrayFromAsync(
             channelManager.objectIteratorWithType('BodyTemperature', {
-                channelId: 'first'
+                participants: firstHash
             })
         );
         expect(firstValues.map(e => e.data.temperature)).to.be.eql([6, 1]);
@@ -309,7 +267,7 @@ describe('Channel Manager test', () => {
         // Check second channel
         const secondValues = await arrayFromAsync(
             channelManager.objectIteratorWithType('BodyTemperature', {
-                channelId: 'second'
+                participants: secondHash
             })
         );
         expect(secondValues.map(e => e.data.temperature)).to.be.eql([5, 2]);
@@ -317,7 +275,7 @@ describe('Channel Manager test', () => {
         // Check third channel
         const thirdValues = await arrayFromAsync(
             channelManager.objectIteratorWithType('BodyTemperature', {
-                channelId: 'third'
+                participants: thirdHash
             })
         );
         expect(thirdValues.map(e => e.data.temperature)).to.be.eql([4, 3]);
@@ -325,7 +283,7 @@ describe('Channel Manager test', () => {
         // Check fourth channel
         const fourthValues = await arrayFromAsync(
             channelManager.objectIteratorWithType('BodyTemperature', {
-                channelId: 'fourth'
+                participants: fourthHash
             })
         );
         expect(fourthValues.map(e => e.data.temperature)).to.be.eql([]);
@@ -342,10 +300,10 @@ describe('Channel Manager test', () => {
 
         // Check first channel
         const firstValuesAsc = await channelManager.getObjectsWithType('BodyTemperature', {
-            channelId: 'first'
+            participants: firstHash
         });
         const firstValuesDes = await channelManager.getObjectsWithType('BodyTemperature', {
-            channelId: 'first',
+            participants: firstHash,
             orderBy: Order.Descending
         });
         expect(firstValuesAsc.map(e => e.data.temperature)).to.be.eql([1, 6]);
@@ -353,10 +311,10 @@ describe('Channel Manager test', () => {
 
         // Check second channel
         const secondValuesAsc = await channelManager.getObjectsWithType('BodyTemperature', {
-            channelId: 'second'
+            participants: secondHash
         });
         const secondValuesDes = await channelManager.getObjectsWithType('BodyTemperature', {
-            channelId: 'second',
+            participants: secondHash,
             orderBy: Order.Descending
         });
         expect(secondValuesAsc.map(e => e.data.temperature)).to.be.eql([2, 5]);
@@ -364,10 +322,10 @@ describe('Channel Manager test', () => {
 
         // Check third channel
         const thirdValuesAsc = await channelManager.getObjectsWithType('BodyTemperature', {
-            channelId: 'third'
+            participants: thirdHash
         });
         const thirdValuesDes = await channelManager.getObjectsWithType('BodyTemperature', {
-            channelId: 'third',
+            participants: thirdHash,
             orderBy: Order.Descending
         });
         expect(thirdValuesAsc.map(e => e.data.temperature)).to.be.eql([3, 4]);
@@ -375,10 +333,10 @@ describe('Channel Manager test', () => {
 
         // Check fourth channel
         const fourthValuesAsc = await channelManager.getObjectsWithType('BodyTemperature', {
-            channelId: 'fourth'
+            participants: fourthHash
         });
         const fourthValuesDes = await channelManager.getObjectsWithType('BodyTemperature', {
-            channelId: 'fourth',
+            participants: fourthHash,
             orderBy: Order.Descending
         });
         expect(fourthValuesAsc.map(e => e.data.temperature)).to.be.eql([]);
@@ -411,40 +369,33 @@ describe('Channel Manager test', () => {
 
     it('should iterate differences in versions', async () => {
         const channels = await channelManager.channels();
+        // Find the channel with firstHash participants
+        const firstChannel = channels.find(c => c.participants === firstHash);
+        if (!firstChannel) {
+            throw new Error('Could not find first channel');
+        }
+
         const hash = await calculateIdHashOfObj({
             $type$: 'ChannelInfo',
-            owner: channels[0].owner,
-            id: 'first'
+            participants: firstHash
         });
-        const firstValuesAsc = await channelManager.getObjectsWithType('BodyTemperature', {
-            channelId: 'first'
-        });
-        //console.log(firstValuesAsc);
 
-        // Post other elements
+        const firstValuesAsc = await channelManager.getObjectsWithType('BodyTemperature', {
+            participants: firstHash
+        });
+
+        // Post another element using internal method with custom timestamp
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-ignore
+        // @ts-ignore - accessing internal method for testing
         await channelManager.internalChannelPost(
-            'first',
-            channels[0].owner,
+            firstHash,
+            firstChannel.owner,
             {$type$: 'BodyTemperature', temperature: 9},
             undefined,
             firstValuesAsc[1].creationTime.getTime() - 1
         );
 
-        /*const firstValuesAsc2 = await channelManager.getObjectsWithType('BodyTemperature', {
-            channelId: 'first'
-        });
-        console.log(firstValuesAsc2);*/
-
         const versionMap = await getVersionsNodes(hash);
-        /*for (const versionMapEntry of versionMap) {
-            const objects = await channelManager.getObjects({
-                channelInfoHash: versionMapEntry.hash
-            });
-            const filtered = objects.map(obj => obj.data.temperature);
-            console.log('Channel Content', filtered);
-        }*/
 
         const elements1 = [];
         for await (const entry of ChannelManager.differencesIteratorMostCurrent(

@@ -1,0 +1,133 @@
+import {describe, it, beforeEach} from 'mocha';
+import {expect} from 'chai';
+import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core/lib/recipes.js';
+// Note: SomeonePlan is imported from lib since plans/ is compiled separately
+import {SomeonePlan} from '../lib/plans/SomeonePlan.js';
+// Local type definition for ExecutionResult (from @refinio/refinio.api/plan-system)
+type ExecutionResult<T> = {
+    result: T;
+    storyId: string;
+    assemblyId: string;
+};
+import type {Someone} from '../lib/recipes/Leute/Someone.js';
+
+describe('SomeonePlan', () => {
+    let someonePlan: SomeonePlan;
+    let mockLeuteModel: any;
+    let mockStoryFactory: any;
+    let recordedMetadata: any;
+
+    beforeEach(() => {
+        // Mock LeuteModel
+        mockLeuteModel = {
+            myMainIdentity: async () => 'owner-person-id' as SHA256IdHash<Person>
+        };
+
+        // Mock StoryFactory that captures metadata
+        mockStoryFactory = {
+            recordExecution: async (metadata: any, fn: () => Promise<any>) => {
+                recordedMetadata = metadata;
+                const result = await fn();
+                return {
+                    result,
+                    storyId: 'story-id-123' as any,
+                    assemblyId: 'assembly-id-456' as any
+                } as ExecutionResult<any>;
+            }
+        };
+
+        someonePlan = new SomeonePlan(mockLeuteModel, mockStoryFactory);
+    });
+
+    describe('createSomeone', () => {
+        it('should create a Someone and record execution with Story', async () => {
+            const params = {
+                name: 'Alice Smith',
+                personId: 'person-id-alice' as SHA256IdHash<Person>,
+                email: 'alice@example.com'
+            };
+
+            const result = await someonePlan.createSomeone(params);
+
+            // Verify Story metadata was recorded
+            expect(recordedMetadata).to.exist;
+            expect(recordedMetadata.title).to.include('Alice Smith');
+            expect(recordedMetadata.planId).to.equal('SomeonePlan.createSomeone');
+            expect(recordedMetadata.domain).to.equal('identity');
+
+            // Verify Supply keywords
+            expect(recordedMetadata.supply.keywords).to.include('someone');
+            expect(recordedMetadata.supply.keywords).to.include('profile');
+            expect(recordedMetadata.supply.keywords).to.include('contact');
+
+            // Verify Demand keywords
+            expect(recordedMetadata.demand.keywords).to.include('identity-management');
+            expect(recordedMetadata.demand.trustLevel).to.equal('me');
+
+            // Verify result
+            expect(result.result).to.exist;
+            expect(result.result.someoneIdHash).to.exist;
+            expect(result.result.profileIdHash).to.exist;
+            expect(result.storyId).to.equal('story-id-123');
+            expect(result.assemblyId).to.equal('assembly-id-456');
+        });
+
+        it('should use current instance version', async () => {
+            const params = {
+                name: 'Bob Johnson',
+                personId: 'person-id-bob' as SHA256IdHash<Person>
+            };
+
+            await someonePlan.createSomeone(params);
+
+            expect(recordedMetadata.instanceVersion).to.exist;
+            expect(recordedMetadata.instanceVersion).to.be.a('string');
+        });
+
+        it('should set match score to 1.0', async () => {
+            const params = {
+                name: 'Charlie Brown',
+                personId: 'person-id-charlie' as SHA256IdHash<Person>
+            };
+
+            await someonePlan.createSomeone(params);
+
+            expect(recordedMetadata.matchScore).to.equal(1.0);
+        });
+    });
+
+    describe('updateSomeone', () => {
+        it('should update a Someone and record execution with Story', async () => {
+            const params = {
+                someoneId: 'someone-id-123' as SHA256IdHash<Someone>,
+                updates: {
+                    someoneId: 'new-id'
+                }
+            };
+
+            const result = await someonePlan.updateSomeone(params);
+
+            // Verify Story metadata was recorded
+            expect(recordedMetadata).to.exist;
+            expect(recordedMetadata.title).to.include('Update contact');
+            expect(recordedMetadata.planId).to.equal('SomeonePlan.updateSomeone');
+            expect(recordedMetadata.domain).to.equal('identity');
+
+            // Verify result
+            expect(result.result).to.exist;
+            expect(result.storyId).to.exist;
+            expect(result.assemblyId).to.exist;
+        });
+    });
+
+    describe('constructor', () => {
+        it('should require leuteModel', () => {
+            expect(() => new SomeonePlan(null as any, mockStoryFactory)).to.throw();
+        });
+
+        it('should require storyFactory', () => {
+            expect(() => new SomeonePlan(mockLeuteModel, null as any)).to.throw();
+        });
+    });
+});

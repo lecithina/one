@@ -14,6 +14,7 @@ import {objectEvents} from '../../misc/ObjectEventDispatcher.js';
 import {OEvent} from '../../misc/OEvent.js';
 import type {Demand, MatchResponse, Supply} from '../../recipes/MatchingRecipes.js';
 import type ChannelManager from '../ChannelManager.js';
+import type LeuteModel from '../Leute/LeuteModel.js';
 import MatchingModel from './MatchingModel.js';
 
 /**
@@ -75,8 +76,8 @@ export default class ClientMatchingModel extends MatchingModel {
     protected anonInstancePersonEmail: string | null;
     private matchingServerPersonIdHash: SHA256IdHash<Person> | undefined;
 
-    constructor(channelManager: ChannelManager) {
-        super(channelManager);
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
+        super(channelManager, leuteModel);
         this.anonInstancePersonEmail = null;
         this.matchingServerPersonIdHash = undefined;
     }
@@ -149,7 +150,7 @@ export default class ClientMatchingModel extends MatchingModel {
             this.addNewValueToSupplyMap(supply.obj);
             await this.memoriseLatestVersionOfSupplyMap();
 
-            await this.channelManager.postToChannelIfNotExist(MatchingModel.channelId, supply.obj);
+            await this.channelManager.postToChannelIfNotExist(this.participantsHash!, supply.obj);
 
             this.onSupplyUpdate.emit();
         });
@@ -177,7 +178,7 @@ export default class ClientMatchingModel extends MatchingModel {
             this.addNewValueToDemandMap(demand.obj);
             await this.memoriseLatestVersionOfDemandMap();
 
-            await this.channelManager.postToChannelIfNotExist(MatchingModel.channelId, demand.obj);
+            await this.channelManager.postToChannelIfNotExist(this.participantsHash!, demand.obj);
 
             this.onDemandUpdate.emit();
         });
@@ -352,7 +353,7 @@ export default class ClientMatchingModel extends MatchingModel {
             await this.memoriseLatestVersionOfSupplyMap();
 
             await this.channelManager.postToChannelIfNotExist(
-                MatchingModel.channelId,
+                this.participantsHash!,
                 newSupply.obj
             );
 
@@ -411,7 +412,7 @@ export default class ClientMatchingModel extends MatchingModel {
             await this.memoriseLatestVersionOfDemandMap();
 
             await this.channelManager.postToChannelIfNotExist(
-                MatchingModel.channelId,
+                this.participantsHash!,
                 newDemand.obj
             );
 

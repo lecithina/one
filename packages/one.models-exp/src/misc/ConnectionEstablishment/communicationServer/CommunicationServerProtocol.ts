@@ -65,6 +65,103 @@ export type PongMessage = {
     command: 'comm_pong';
 };
 
+/**
+ * Store a WebRTC offer on the server with an invitation token.
+ */
+export type WebRTCOfferStoreMessage = {
+    command: 'webrtc_offer_store';
+    token: string;
+    inviterId: string;
+    inviterName: string;
+    offer: string; // JSON stringified RTCSessionDescriptionInit
+    expiresInMs: number;
+};
+
+/**
+ * Fetch a WebRTC offer from the server using an invitation token.
+ */
+export type WebRTCOfferFetchMessage = {
+    command: 'webrtc_offer_fetch';
+    token: string;
+};
+
+/**
+ * Response containing the WebRTC offer.
+ */
+export type WebRTCOfferResponseMessage = {
+    command: 'webrtc_offer_response';
+    success: boolean;
+    offer?: string;
+    inviterId?: string;
+    inviterName?: string;
+    error?: string;
+};
+
+/**
+ * Store a WebRTC answer on the server.
+ */
+export type WebRTCAnswerStoreMessage = {
+    command: 'webrtc_answer_store';
+    token: string;
+    answer: string; // JSON stringified RTCSessionDescriptionInit
+};
+
+/**
+ * Fetch a WebRTC answer from the server.
+ */
+export type WebRTCAnswerFetchMessage = {
+    command: 'webrtc_answer_fetch';
+    token: string;
+};
+
+/**
+ * Response containing the WebRTC answer.
+ */
+export type WebRTCAnswerResponseMessage = {
+    command: 'webrtc_answer_response';
+    success: boolean;
+    answer?: string;
+    error?: string;
+};
+
+/**
+ * Store an ICE candidate on the server.
+ */
+export type WebRTCICECandidateMessage = {
+    command: 'webrtc_ice_candidate';
+    token: string;
+    role: 'inviter' | 'answerer';
+    candidate: string; // JSON stringified RTCIceCandidate
+};
+
+/**
+ * Fetch ICE candidates from the server.
+ */
+export type WebRTCICECandidatesFetchMessage = {
+    command: 'webrtc_ice_candidates_fetch';
+    token: string;
+    role: 'inviter' | 'answerer';
+};
+
+/**
+ * Response containing ICE candidates.
+ */
+export type WebRTCICECandidatesResponseMessage = {
+    command: 'webrtc_ice_candidates_response';
+    success: boolean;
+    candidates?: string[]; // Array of JSON stringified RTCIceCandidate
+    error?: string;
+};
+
+/**
+ * Success response for store operations.
+ */
+export type WebRTCStoreSuccessMessage = {
+    command: 'webrtc_store_success';
+    success: boolean;
+    error?: string;
+};
+
 // ######## Message to Role (Client / Server) Mapping ########
 
 /**
@@ -75,6 +172,12 @@ export interface ClientMessages {
     authentication_response: AuthenticationResponseMessage;
     comm_pong: PongMessage;
     communication_request: CommunicationRequestMessage;
+    webrtc_offer_store: WebRTCOfferStoreMessage;
+    webrtc_offer_fetch: WebRTCOfferFetchMessage;
+    webrtc_answer_store: WebRTCAnswerStoreMessage;
+    webrtc_answer_fetch: WebRTCAnswerFetchMessage;
+    webrtc_ice_candidate: WebRTCICECandidateMessage;
+    webrtc_ice_candidates_fetch: WebRTCICECandidatesFetchMessage;
 }
 
 /**
@@ -86,6 +189,10 @@ export interface ServerMessages {
     connection_handover: ConnectionHandoverMessage;
     comm_ping: PingMessage;
     communication_request: CommunicationRequestMessage;
+    webrtc_offer_response: WebRTCOfferResponseMessage;
+    webrtc_answer_response: WebRTCAnswerResponseMessage;
+    webrtc_ice_candidates_response: WebRTCICECandidatesResponseMessage;
+    webrtc_store_success: WebRTCStoreSuccessMessage;
 }
 
 export type ClientMessageTypes = ClientMessages[keyof ClientMessages];
@@ -122,6 +229,34 @@ export function isClientMessage<T extends keyof ClientMessages>(
             typeof arg.targetPublicKey === 'string' &&
             isHexString(arg.targetPublicKey)
         );
+    }
+    if (command === 'webrtc_offer_store') {
+        return (
+            typeof arg.token === 'string' &&
+            typeof arg.inviterId === 'string' &&
+            typeof arg.inviterName === 'string' &&
+            typeof arg.offer === 'string' &&
+            typeof arg.expiresInMs === 'number'
+        );
+    }
+    if (command === 'webrtc_offer_fetch') {
+        return typeof arg.token === 'string';
+    }
+    if (command === 'webrtc_answer_store') {
+        return typeof arg.token === 'string' && typeof arg.answer === 'string';
+    }
+    if (command === 'webrtc_answer_fetch') {
+        return typeof arg.token === 'string';
+    }
+    if (command === 'webrtc_ice_candidate') {
+        return (
+            typeof arg.token === 'string' &&
+            (arg.role === 'inviter' || arg.role === 'answerer') &&
+            typeof arg.candidate === 'string'
+        );
+    }
+    if (command === 'webrtc_ice_candidates_fetch') {
+        return typeof arg.token === 'string' && (arg.role === 'inviter' || arg.role === 'answerer');
     }
     return false;
 }
@@ -160,6 +295,18 @@ export function isServerMessage<T extends keyof ServerMessages>(
             typeof arg.targetPublicKey === 'string' &&
             isHexString(arg.targetPublicKey)
         );
+    }
+    if (command === 'webrtc_offer_response') {
+        return typeof arg.success === 'boolean';
+    }
+    if (command === 'webrtc_answer_response') {
+        return typeof arg.success === 'boolean';
+    }
+    if (command === 'webrtc_ice_candidates_response') {
+        return typeof arg.success === 'boolean';
+    }
+    if (command === 'webrtc_store_success') {
+        return typeof arg.success === 'boolean';
     }
     return false;
 }

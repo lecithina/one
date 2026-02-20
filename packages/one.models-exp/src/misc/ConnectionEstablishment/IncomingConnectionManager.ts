@@ -11,6 +11,7 @@ import CommunicationServerListener, {
 } from './communicationServer/CommunicationServerListener.js';
 import Connection from '../../misc/Connection/Connection.js';
 import {acceptWithEncryption} from './protocols/EncryptedConnectionHandshake.js';
+import {exchangeConnectionGroupName} from './protocols/ExchangeConnectionGroupName.js';
 import WebSocketServer from './webSockets/WebSocketServer.js';
 
 const MessageBus = createMessageBus('IncomingConnectionManager');
@@ -70,7 +71,8 @@ export default class IncomingConnectionManager {
             conn: Connection,
             localPublicKey: PublicKey,
             remotePublicKey: PublicKey,
-            listenerId: string // Id to be able to identify listeners
+            listenerId: string, // Id to be able to identify listeners
+            groupName: string // Connection group name (e.g., 'pairing', 'chum')
         ) => void
     >();
 
@@ -337,7 +339,9 @@ export default class IncomingConnectionManager {
         MessageBus.send('log', `${connection.id}: Accepted WebSocket`);
         try {
             const conn = await acceptWithEncryption(connection, cryptoApis);
-            this.onConnection.emit(conn.connection, conn.myKey, conn.remoteKey, listenerId);
+            // Read the group name here so handlers don't compete for it
+            const groupName = await exchangeConnectionGroupName(conn.connection, undefined);
+            this.onConnection.emit(conn.connection, conn.myKey, conn.remoteKey, listenerId, groupName);
         } catch (e) {
             connection.close();
             throw e;

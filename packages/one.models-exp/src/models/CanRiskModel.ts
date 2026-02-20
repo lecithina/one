@@ -1,5 +1,5 @@
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256IdHash, SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 
 import {OEvent} from '../misc/OEvent.js';
 import type ChannelManager from './ChannelManager.js';
@@ -16,6 +16,7 @@ import {
     canRiskResultVersionsTypes,
     canRiskResultVersions
 } from '../recipes/CanRiskRecipes/CanRiskResultRecipes.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 export const canRiskResultSupportedTypes = canRiskResultVersionsTypes;
 export type CanRiskResultType = CanRiskResultVersionsType;
@@ -34,10 +35,13 @@ export default class CanRiskModel extends Model {
 
     private channelManager: ChannelManager;
     private disconnects: (() => void)[] = [];
+    private readonly leuteModel: LeuteModel;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
 
-    constructor(channelManager: ChannelManager) {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
     }
 
     /**
@@ -49,7 +53,10 @@ export default class CanRiskModel extends Model {
         this.state.assertCurrentState('Uninitialised');
         this.state.triggerEvent('init');
 
-        await this.channelManager.createChannel(CanRiskModel.channelId);
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
+
         this.disconnects.push(this.channelManager.onUpdated(this.handleOnUpdated.bind(this)));
     }
 
@@ -78,7 +85,7 @@ export default class CanRiskModel extends Model {
 
         yield* this.channelManager.objectIterator({
             ...queryOptions,
-            channelId: CanRiskModel.channelId,
+            participants: this.participantsHash,
             types: canRiskResultVersions
         }) as unknown as AsyncIterableIterator<ObjectData<CanRiskResult>>;
     }
@@ -149,7 +156,7 @@ export default class CanRiskModel extends Model {
             questionnaireResponsesHash: questionnaireResponsesHash
         } as CanRiskResult;
 
-        await this.channelManager.postToChannel(CanRiskModel.channelId, canRiskResult, ownerId);
+        await this.channelManager.postToChannel(this.participantsHash!, canRiskResult, ownerId);
     }
 
     //****** PRIVATE STUFF *******/
@@ -157,21 +164,21 @@ export default class CanRiskModel extends Model {
     /**
      * Handler function for the 'updated' event
      * @param _channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param _channelOwner
      * @param timeOfEarliestChange
      * @param _data
      */
     private async handleOnUpdated(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
         this.state.assertCurrentState('Initialised');
 
-        if (channelId === CanRiskModel.channelId) {
+        if (channelParticipants === this.participantsHash) {
             this.onUpdated.emit(timeOfEarliestChange);
         }
     }

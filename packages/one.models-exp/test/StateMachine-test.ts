@@ -248,6 +248,8 @@ describe('StateMachine test', () => {
         let onStatesChangeTriggered = 0;
         sm.triggerEvent('init');
         sm.triggerEvent('startListen');
+        // Wait for async event emissions to complete before registering callbacks
+        await wait(10);
         sm.onEnterState((state: SMStates) => {
             onEnterStateTriggered++;
             expect(state).to.be.eql('B');
@@ -288,7 +290,8 @@ describe('StateMachine test', () => {
         sm.triggerEvent('init');
         sm.triggerEvent('startListen');
         sm.triggerEvent('AtoB');
-
+        // Wait for async event emissions to complete before registering callbacks
+        await wait(10);
         sm.onEnterState((state: SMStates) => {
             onEnterStateTriggered++;
             expect(state).to.be.eql('A');
@@ -329,7 +332,8 @@ describe('StateMachine test', () => {
         sm.triggerEvent('init');
         sm.triggerEvent('startListen');
         sm.triggerEvent('AtoB');
-
+        // Wait for async event emissions to complete before registering callbacks
+        await wait(10);
         sm.onEnterState((state: SMStates) => {
             onEnterStateTriggered++;
             expect(state).to.be.eql('not listening');
@@ -370,7 +374,8 @@ describe('StateMachine test', () => {
         sm.triggerEvent('init');
         sm.triggerEvent('startListen');
         sm.triggerEvent('AtoB');
-
+        // Wait for async event emissions to complete before registering callbacks
+        await wait(10);
         sm.onEnterState((state: SMStates) => {
             onEnterStateTriggered++;
             expect(state).to.be.eql('not initialized');
@@ -479,7 +484,8 @@ describe('StateMachine test', () => {
 
         sm.triggerEvent('init');
         sm.triggerEvent('startListen');
-
+        // Wait for async event emissions to complete before registering callbacks
+        await wait(10);
         sm.onEnterState((enteredState: SMStates) => {
             onEnterStateTriggeredSM++;
             expect(enteredState).to.be.equal('B');

@@ -30,7 +30,7 @@ describe('Questionnaire model test', () => {
     });
 
     it('post a questionnaire reponse', async () => {
-        const qm = new QuestionnaireModel(testModel.channelManager);
+        const qm = new QuestionnaireModel(testModel.channelManager, testModel.leuteModel);
         await qm.init();
 
         // Register a questionnaire

@@ -16,6 +16,7 @@ import type LeuteModel from './Leute/LeuteModel.js';
 import {Model} from './Model.js';
 import type Connection from '../misc/Connection/Connection.js';
 import PairingManager from '../misc/ConnectionEstablishment/PairingManager.js';
+import IncomingConnectionManager from '../misc/ConnectionEstablishment/IncomingConnectionManager.js';
 import GroupModel from './Leute/GroupModel.js';
 import type { ErrorWithCode } from '@refinio/one.core-exp/lib/errors.js';
 
@@ -91,6 +92,18 @@ export type ConnectionsModelConfiguration = {
     // SECURITY: This gates what we ACCEPT from peers - critical for preventing malicious data injection
     // Default: undefined (uses one.core default behavior - blocks Access/IdAccess/Group)
     importFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
+
+    // Factory function to create per-peer export filters (takes precedence over objectFilter)
+    // Use this for FilterGate integration where filter decisions depend on peer identity
+    objectFilterFactory?: (
+        remotePersonId: SHA256IdHash<Person>
+    ) => (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
+
+    // Factory function to create per-peer import filters (takes precedence over importFilter)
+    // Use this for FilterGate integration where filter decisions depend on peer identity
+    importFilterFactory?: (
+        remotePersonId: SHA256IdHash<Person>
+    ) => (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
 
 };
 
@@ -214,14 +227,17 @@ class ConnectionsModel extends Model {
             noExport: config.noExport === undefined ? false : config.noExport,
             incomingConnectionConfigurations: config.incomingConnectionConfigurations,
             objectFilter: config.objectFilter,
-            importFilter: config.importFilter
+            importFilter: config.importFilter,
+            objectFilterFactory: config.objectFilterFactory,
+            importFilterFactory: config.importFilterFactory
         };
 
         // Setup / init modules
         this.leuteModel = leuteModel;
 
+        // catchAll routes are for accepting unknown peers (not pairing)
+        // PairingManager now owns its own listener, so allowPairing doesn't affect catch-all
         const catchAll =
-            this.config.allowPairing ||
             this.config.acceptUnknownInstances ||
             this.config.acceptUnknownPersons;
         
@@ -231,21 +247,23 @@ class ConnectionsModel extends Model {
                 ? [{type: 'commserver' as const, url: this.config.commServerUrl, catchAll}]
                 : []);
         
-        // Build incoming routes: always include 'chum', optionally add 'pairing' and 'debug'
+        // Build incoming routes: 'chum' for data sync, optionally 'debug'
+        // NOTE: 'pairing' is NOT included here - PairingManager owns its own listener
         const incomingRoutes = ['chum'];
-        if (this.config.allowPairing) {
-            incomingRoutes.push('pairing');
-        }
         if (this.config.allowDebugRequests) {
             incomingRoutes.push('debug');
         }
+
+        // Create IncomingConnectionManager for CHUM connections
+        const sharedIncomingConnectionManager = new IncomingConnectionManager();
 
         this.leuteConnectionsModule = new LeuteConnectionsModule(leuteModel, {
             incomingConnectionConfigurations: incomingConfigs,
             incomingRoutesGroupIds: incomingRoutes,
             outgoingRoutesGroupIds: this.config.establishOutgoingConnections ? ['chum'] : [],
             reconnectDelay: 5000,
-            newRoutesEnabled: true  // Ensure new routes (like socket listeners) are enabled
+            newRoutesEnabled: true,  // Ensure new routes (like socket listeners) are enabled
+            incomingConnectionManager: sharedIncomingConnectionManager
         });
         this.leuteConnectionsModule.onKnownConnection(this.onKnownConnection.bind(this));
         this.leuteConnectionsModule.onUnknownConnection(this.onUnknownConnection.bind(this));
@@ -266,7 +284,8 @@ class ConnectionsModel extends Model {
         this.pairing = new PairingManager(
             this.leuteModel,
             this.config.pairingTokenExpirationDuration,
-            this.config.commServerUrl
+            this.config.commServerUrl,
+            sharedIncomingConnectionManager
         );
     }
 
@@ -289,11 +308,41 @@ class ConnectionsModel extends Model {
     async shutdown(): Promise<void> {
         this.state.assertCurrentState('Initialised');
         await this.leuteConnectionsModule.shutdown();
-        this.pairing.invalidateAllInvitations();
+        await this.pairing.shutdown();
         this.state.triggerEvent('shutdown');
     }
 
     /**
+     * Get the export filter for a specific peer.
+     * Uses factory if available, otherwise returns static filter.
+     */
+    private getObjectFilter(
+        remotePersonId: SHA256IdHash<Person>
+    ): ((hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>) | undefined {
+        if (this.config.objectFilterFactory) {
+            return this.config.objectFilterFactory(remotePersonId);
+        }
+        return this.config.objectFilter;
+    }
+
+    /**
+     * Get the import filter for a specific peer.
+     * Uses factory if available, otherwise returns static filter.
+     */
+    private getImportFilter(
+        remotePersonId: SHA256IdHash<Person>
+    ): ((hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>) | undefined {
+        if (this.config.importFilterFactory) {
+            return this.config.importFilterFactory(remotePersonId);
+        }
+        return this.config.importFilter;
+    }
+
+    /**
+     * @deprecated This method is no longer needed. After pairing completes, the route system
+     * automatically creates dedicated CHUM connections via onNewOneInstanceEndpoint.
+     * The pairing connection is now closed after acceptInvitation/connectUsingInvitation.
+     *
      * Transition a paired connection to CHUM protocol
      * Call this after successful pairing to enable data sync
      */
@@ -320,8 +369,8 @@ class ConnectionsModel extends Model {
                 this.onProtocolStart,
                 this.config.noImport,
                 this.config.noExport,
-                this.config.objectFilter,
-                this.config.importFilter
+                this.getObjectFilter(remotePersonId),
+                this.getImportFilter(remotePersonId)
             );
             console.log(`[ConnectionsModel] ✅ CHUM transition complete`);
         } catch (e) {
@@ -437,6 +486,28 @@ class ConnectionsModel extends Model {
         this.leuteConnectionsModule.debugDump(header);
     }
 
+    /**
+     * Get person IDs of all active CHUM connections.
+     *
+     * Returns unique person IDs for peers with active connections on the 'chum' protocol.
+     * Used for mesh propagation to determine which participants are currently reachable.
+     *
+     * @returns Array of person IDs with active CHUM connections
+     */
+    getActiveConnectionPersonIds(): SHA256IdHash<Person>[] {
+        const allConnections = this.connectionsInfo();
+        const activePersonIds = new Set<SHA256IdHash<Person>>();
+
+        for (const conn of allConnections) {
+            // Only include CHUM protocol connections that are currently connected
+            if (conn.isConnected && conn.protocolName === 'chum' && conn.remotePersonId) {
+                activePersonIds.add(conn.remotePersonId);
+            }
+        }
+
+        return [...activePersonIds];
+    }
+
     // ######## PAIRING ########
 
     /**
@@ -462,6 +533,7 @@ class ConnectionsModel extends Model {
         MessageBus.send('log', `${conn.id}: onKnownConnection()`);
 
         try {
+            // NOTE: 'pairing' connections are handled by PairingManager's own listener
             if (connectionRoutesGroupName === 'chum') {
                 await startChumProtocol(
                     conn,
@@ -474,32 +546,8 @@ class ConnectionsModel extends Model {
                     this.onProtocolStart,
                     this.config.noImport,
                     this.config.noExport,
-                    this.config.objectFilter,
-                    this.config.importFilter
-                );
-            } else if (connectionRoutesGroupName === 'pairing') {
-                await this.pairing.acceptInvitation(
-                    conn,
-                    localPersonId,
-                    localInstanceId,
-                    remotePersonId,
-                    remoteInstanceId
-                );
-                // After pairing succeeds, transition to CHUM on the same connection
-                console.log('[ConnectionsModel] Pairing complete (known), transitioning to CHUM...');
-                await startChumProtocol(
-                    conn,
-                    localPersonId,
-                    localInstanceId,
-                    remotePersonId,
-                    remoteInstanceId,
-                    false,  // initiatedLocally = false for accept side
-                    'chum',  // connectionRoutesGroupName
-                    this.onProtocolStart,
-                    this.config.noImport,
-                    this.config.noExport,
-                    this.config.objectFilter,
-                    this.config.importFilter
+                    this.getObjectFilter(remotePersonId),
+                    this.getImportFilter(remotePersonId)
                 );
             } else if (connectionRoutesGroupName === 'debug') {
                 await acceptDebugRequest(conn, remotePersonId);
@@ -544,6 +592,7 @@ class ConnectionsModel extends Model {
                 throw new Error('Locally initiated connections should never be unknown.');
             }
 
+            // NOTE: 'pairing' connections are handled by PairingManager's own listener
             if (connectionRoutesGroupName === 'chum') {
                 if (!this.config.acceptUnknownPersons) {
                     throw new Error('Unable to start chum because you are unknown');
@@ -560,37 +609,11 @@ class ConnectionsModel extends Model {
                     this.onProtocolStart,
                     this.config.noImport,
                     this.config.noExport,
-                    this.config.objectFilter,
-                    this.config.importFilter
+                    this.getObjectFilter(remotePersonId),
+                    this.getImportFilter(remotePersonId)
                 );
             } else if (connectionRoutesGroupName === 'debug') {
                 await acceptDebugRequest(conn, remotePersonId);
-            } else if (connectionRoutesGroupName === 'pairing') {
-                await this.pairing.acceptInvitation(
-                    conn,
-                    localPersonId,
-                    localInstanceId,
-                    remotePersonId,
-                    remoteInstanceId
-                );
-                // After pairing succeeds, transition to CHUM on the same connection
-                console.log('[ConnectionsModel] Pairing complete (unknown), transitioning to CHUM...');
-                console.log('[ConnectionsModel] TRACE: About to call startChumProtocol, conn:', conn);
-                await startChumProtocol(
-                    conn,
-                    localPersonId,
-                    localInstanceId,
-                    remotePersonId,
-                    remoteInstanceId,
-                    false,  // initiatedLocally = false for accept side
-                    'chum',  // connectionRoutesGroupName
-                    this.onProtocolStart,
-                    this.config.noImport,
-                    this.config.noExport,
-                    this.config.objectFilter,
-                    this.config.importFilter
-                );
-                console.log('[ConnectionsModel] TRACE: startChumProtocol returned successfully');
             } else {
                 throw new Error(
                     `ConnectionRoutesGroupName ${connectionRoutesGroupName} not supported`

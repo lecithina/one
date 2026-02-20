@@ -15,6 +15,9 @@ import ConsentRecipes_1_1_0 from './ConsentRecipes/ConsentRecipes_1_1_0.js';
 import IoMRequestRecipes from './IoM/IoMRequest.js';
 import IoMRequestsRegistryRecipes from './IoM/IoMRequestsRegistry.js';
 import CanRiskRecipes from './CanRiskRecipes/CanRiskResultRecipes.js';
+import ContactRelationshipRecipe from './ContactRelationship/ContactRelationship-1-0-0.js';
+import ContactMilestoneRecipe from './ContactMilestone/ContactMilestone-1-0-0.js';
+import CommunicationEventRecipe from './CommunicationEvent/CommunicationEvent-1-0-0.js';
 
 const RecipesExperimental: Recipe[] = [
     ...BodyTemperatureRecipes,
@@ -32,7 +35,10 @@ const RecipesExperimental: Recipe[] = [
     ...ConsentRecipes_1_1_0,
     ...IoMRequestRecipes,
     ...IoMRequestsRegistryRecipes,
-    ...CanRiskRecipes
+    ...CanRiskRecipes,
+    ContactRelationshipRecipe,
+    ContactMilestoneRecipe,
+    CommunicationEventRecipe
 ];
 
 export default RecipesExperimental;

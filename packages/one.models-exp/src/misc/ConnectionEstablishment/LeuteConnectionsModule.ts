@@ -6,6 +6,7 @@ import type {ConnectionStatistics} from '../Connection/plugins/StatisticsPlugin.
 import {castToLocalPublicKey, castToRemotePublicKey} from './ConnectionRoutesGroupMap.js';
 import type {LocalPublicKey} from './ConnectionRoutesGroupMap.js';
 import ConnectionRouteManager from './ConnectionRouteManager.js';
+import type IncomingConnectionManager from './IncomingConnectionManager.js';
 import {exchangeInstanceIdObjects} from './protocols/ExchangeInstanceIds.js';
 import {verifyAndExchangePersonId} from './protocols/ExchangePersonIds.js';
 import {OEvent} from '../OEvent.js';
@@ -133,6 +134,10 @@ export type LeuteConnectionsModuleConfiguration = {
 
     // If true then new routes will be enabled
     newRoutesEnabled: boolean;
+
+    // Optional shared IncomingConnectionManager for pre-warming spare connections
+    // Default: ConnectionRouteManager creates its own
+    incomingConnectionManager?: IncomingConnectionManager;
 };
 
 export type PeerId = string & {
@@ -289,7 +294,10 @@ export default class LeuteConnectionsModule {
         this.blacklistPersons = [];
 
         this.leuteModel = leuteModel;
-        this.connectionRouteManager = new ConnectionRouteManager(this.config.reconnectDelay);
+        this.connectionRouteManager = new ConnectionRouteManager(
+            this.config.reconnectDelay,
+            config.incomingConnectionManager
+        );
 
         this.knownPeerMap = new Map();
         this.myPublicKeyToInstanceInfoMap = new Map();
@@ -712,8 +720,8 @@ export default class LeuteConnectionsModule {
                 remoteInstanceKey
             );
 
-            // Setup outgoing routes
-            if (remoteInstanceEndpoint.url !== undefined) {
+            // Setup outgoing routes (skip quicvc:// URLs which are handled separately below)
+            if (remoteInstanceEndpoint.url !== undefined && !remoteInstanceEndpoint.url.startsWith('quicvc://')) {
                 for (const outgoingRoutesGroupId of this.config.outgoingRoutesGroupIds) {
                     if (
                         this.connectionRouteManager.isOutgoingWebsocketRouteExisting(
@@ -727,6 +735,43 @@ export default class LeuteConnectionsModule {
                     }
 
                     const route = this.connectionRouteManager.addOutgoingWebsocketRoute(
+                        myInfo.instanceCryptoApi.createEncryptionApiWithKeysAndPerson(
+                            remoteInstanceKey
+                        ),
+                        remoteInstanceEndpoint.url,
+                        outgoingRoutesGroupId
+                    );
+
+                    if (
+                        route.isNew &&
+                        this.config.newRoutesEnabled &&
+                        !this.blacklistPersons.includes(remoteInstanceEndpoint.personId)
+                    ) {
+                        await this.connectionRouteManager.enableRoutes(
+                            myInfo.instanceCryptoApi.publicEncryptionKey,
+                            remoteInstanceKey,
+                            outgoingRoutesGroupId,
+                            route.id
+                        );
+                    }
+                }
+            }
+
+            // Setup QuicVC routes for quicvc:// URLs (local network discovery)
+            if (remoteInstanceEndpoint.url?.startsWith('quicvc://')) {
+                for (const outgoingRoutesGroupId of this.config.outgoingRoutesGroupIds) {
+                    if (
+                        this.connectionRouteManager.isOutgoingQuicVCRouteExisting(
+                            remoteInstanceEndpoint.url,
+                            myInfo.instanceCryptoApi.publicEncryptionKey,
+                            remoteInstanceKey,
+                            outgoingRoutesGroupId
+                        )
+                    ) {
+                        continue;
+                    }
+
+                    const route = this.connectionRouteManager.addOutgoingQuicVCRoute(
                         myInfo.instanceCryptoApi.createEncryptionApiWithKeysAndPerson(
                             remoteInstanceKey
                         ),
@@ -977,7 +1022,14 @@ export default class LeuteConnectionsModule {
 
             const oneInstanceEndpoint = this.knownPeerMap.get(peerId);
 
-            const myInfo = this.myPublicKeyToInstanceInfoMap.get(castToLocalPublicKey(localPublicKey));
+            const localPublicKeyStr = castToLocalPublicKey(localPublicKey);
+            MessageBus.send('log', `acceptConnectionViaCatchAll: looking for localPublicKey ${localPublicKeyStr.substring(0, 16)}...`);
+            MessageBus.send('log', `acceptConnectionViaCatchAll: myPublicKeyToInstanceInfoMap has ${this.myPublicKeyToInstanceInfoMap.size} entries`);
+            for (const key of this.myPublicKeyToInstanceInfoMap.keys()) {
+                MessageBus.send('log', `acceptConnectionViaCatchAll: map has key ${key.substring(0, 16)}...`);
+            }
+
+            const myInfo = this.myPublicKeyToInstanceInfoMap.get(localPublicKeyStr);
             if (myInfo === undefined) {
                 conn.close('Could not find the person that you want to communicate with.');
                 return;

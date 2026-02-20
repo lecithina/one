@@ -304,6 +304,13 @@ export default class ObjectEventDispatcher {
         }
     }
 
+    /**
+     * Returns true if init() has been called and shutdown() hasn't been called.
+     */
+    isInitialized(): boolean {
+        return this.disconnect !== undefined;
+    }
+
     // ######## start / pause event handling ########
 
     pause(): void {
@@ -717,7 +724,16 @@ export default class ObjectEventDispatcher {
 
         const handlers = this.getHandler(result);
         if (this.enableEnqueueFiltering && handlers.length === 0) {
-            return;
+            // CRITICAL: Never filter out ChannelInfo objects - they're essential for message sync
+            // ChannelInfo events must always be queued because:
+            // 1. CHUM may import them before ChannelManager registers its handler
+            // 2. Dropping them breaks message sync between paired devices
+            // 3. They can be re-processed later when handler is available
+            const isChannelInfo = 'obj' in result && result.obj?.$type$ === 'ChannelInfo';
+            if (!isChannelInfo) {
+                return;
+            }
+            MessageBus.send('debug', '[OBJECT_EVENTS] Queuing ChannelInfo despite no handlers (critical for sync)');
         }
 
         deepFreeze(result);

@@ -1,12 +1,12 @@
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 import type ChannelManager from './ChannelManager.js';
 import type {ObjectData, QueryOptions, RawChannelEntry} from './ChannelManager.js';
 import type {DiaryEntry as OneDiaryEntry} from '../recipes/DiaryRecipes.js';
 import {Model} from './Model.js';
-
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {HashGroup, Person} from '@refinio/one.core-exp/lib/recipes.js';
 import {OEvent} from '../misc/OEvent.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 /**
  * This represents the model of a diary entry
@@ -44,6 +44,8 @@ function convertFromOne(oneObject: OneDiaryEntry): DiaryEntry {
  */
 export default class DiaryModel extends Model {
     channelManager: ChannelManager;
+    private readonly leuteModel: LeuteModel;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
     public static readonly channelId = 'diary';
     private disconnect: (() => void) | undefined;
 
@@ -56,11 +58,13 @@ export default class DiaryModel extends Model {
      * Construct a new instance
      *
      * @param channelManager - The channel manager instance
+     * @param leuteModel - The leute model instance
      */
-    constructor(channelManager: ChannelManager) {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
 
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
     }
 
     /**
@@ -79,7 +83,9 @@ export default class DiaryModel extends Model {
     async init(): Promise<void> {
         this.state.assertCurrentState('Uninitialised');
 
-        await this.channelManager.createChannel(DiaryModel.channelId);
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
         this.disconnect = this.channelManager.onUpdated(this.handleOnUpdated.bind(this));
 
         this.state.triggerEvent('init');
@@ -104,7 +110,7 @@ export default class DiaryModel extends Model {
             throw Error('Diary entry is empty');
         }
         await this.channelManager.postToChannel(
-            DiaryModel.channelId,
+            this.participantsHash!,
             convertToOne(diaryEntry),
             owner
         );
@@ -115,7 +121,7 @@ export default class DiaryModel extends Model {
 
         const objects: ObjectData<DiaryEntry>[] = [];
         const oneObjects = await this.channelManager.getObjectsWithType('DiaryEntry', {
-            channelId: DiaryModel.channelId
+            participants: this.participantsHash
         });
 
         // Convert the data member from one to model representation
@@ -138,7 +144,7 @@ export default class DiaryModel extends Model {
 
         for await (const entry of this.channelManager.objectIteratorWithType('DiaryEntry', {
             ...queryOptions,
-            channelId: DiaryModel.channelId
+            participants: this.participantsHash
         })) {
             yield entry;
         }
@@ -157,19 +163,19 @@ export default class DiaryModel extends Model {
     /**
      *  Handler function for the 'updated' event
      * @param _channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param _channelOwner
      * @param timeOfEarliestChange
      * @param _data
      */
     private async handleOnUpdated(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
-        if (channelId === DiaryModel.channelId) {
+        if (channelParticipants === this.participantsHash) {
             this.onUpdated.emit(timeOfEarliestChange);
         }
     }

@@ -21,7 +21,7 @@ describe('FilerModel model test', () => {
         const model = new TestModel('ws://localhost:8000');
         await model.init(undefined);
         testModel = model;
-        const filerModel = new PersistentFilerModel(model.channelManager);
+        const filerModel = new PersistentFilerModel(model.channelManager, model.leuteModel);
         await filerModel.init();
         fileSystem = filerModel.fileSystem;
     });

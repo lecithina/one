@@ -1,12 +1,13 @@
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 import type ChannelManager from './ChannelManager.js';
 import type {ObjectData, QueryOptions, RawChannelEntry} from './ChannelManager.js';
 import type {BodyTemperature as OneBodyTemperature} from '../recipes/BodyTemperatureRecipe.js';
 import {Model} from './Model.js';
 
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 import {OEvent} from '../misc/OEvent.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 /**
  * This represents the model of a body temperature measurement
@@ -26,6 +27,8 @@ export default class BodyTemperatureModel extends Model {
     public static readonly channelId = 'bodyTemperature';
 
     channelManager: ChannelManager;
+    private readonly leuteModel: LeuteModel;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
     private disconnect: (() => void) | undefined;
 
     // @Override base class event
@@ -33,10 +36,11 @@ export default class BodyTemperatureModel extends Model {
         (timeOfEarliestChange: Date) => void
     >();
 
-    constructor(channelManager: ChannelManager) {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
 
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
     }
 
     /**
@@ -45,7 +49,9 @@ export default class BodyTemperatureModel extends Model {
     async init(): Promise<void> {
         this.state.assertCurrentState('Uninitialised');
 
-        await this.channelManager.createChannel(BodyTemperatureModel.channelId);
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
         this.disconnect = this.channelManager.onUpdated(this.handleChannelUpdate.bind(this));
 
         this.state.triggerEvent('init');
@@ -83,7 +89,7 @@ export default class BodyTemperatureModel extends Model {
 
         /** store the body temperature in one **/
         await this.channelManager.postToChannel(
-            BodyTemperatureModel.channelId,
+            this.participantsHash!,
             {$type$: 'BodyTemperature', temperature: bodyTemperature},
             owner,
             creationTimestamp
@@ -100,13 +106,13 @@ export default class BodyTemperatureModel extends Model {
     async getBodyTemperatures(queryParams?: QueryOptions): Promise<ObjectData<BodyTemperature>[]> {
         this.state.assertCurrentState('Initialised');
 
-        /** if the channel id is not specified override it **/
+        /** if the participants hash is not specified override it **/
         if (queryParams) {
-            if (!queryParams.channelId) {
-                queryParams.channelId = BodyTemperatureModel.channelId;
+            if (!queryParams.participants) {
+                queryParams.participants = this.participantsHash;
             }
         } else {
-            queryParams = {channelId: BodyTemperatureModel.channelId};
+            queryParams = {participants: this.participantsHash};
         }
 
         /** get all the body temperatures from one that fit the query parameters **/
@@ -124,7 +130,7 @@ export default class BodyTemperatureModel extends Model {
 
         yield* this.channelManager.objectIteratorWithType('BodyTemperature', {
             ...queryOptions,
-            channelId: BodyTemperatureModel.channelId
+            participants: this.participantsHash
         });
     }
 
@@ -140,19 +146,19 @@ export default class BodyTemperatureModel extends Model {
     /**
      *  Handler function for the 'updated' event
      * @param _channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param _channelOwner
      * @param timeOfEarliestChange
      * @param _data
      */
     private async handleChannelUpdate(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
-        if (channelId === BodyTemperatureModel.channelId) {
+        if (channelParticipants === this.participantsHash) {
             this.onUpdated.emit(timeOfEarliestChange);
         }
     }

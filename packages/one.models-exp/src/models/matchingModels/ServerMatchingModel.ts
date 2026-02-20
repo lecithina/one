@@ -22,6 +22,7 @@ import type {Demand, MatchResponse, NotifiedUsers, Supply} from '../../recipes/M
 import type AccessModel from '../AccessModel.js';
 import type ChannelManager from '../ChannelManager.js';
 import type ConnectionsModel from '../ConnectionsModel.js';
+import type LeuteModel from '../Leute/LeuteModel.js';
 import MatchingModel from './MatchingModel.js';
 
 /**
@@ -42,9 +43,10 @@ export default class ServerMatchingModel extends MatchingModel {
     constructor(
         channelManager: ChannelManager,
         connectionsModel: ConnectionsModel,
-        accessModel: AccessModel
+        accessModel: AccessModel,
+        leuteModel: LeuteModel
     ) {
-        super(channelManager);
+        super(channelManager, leuteModel);
         this.connectionsModel = connectionsModel;
         this.accessModel = accessModel;
         this.notifiedUsersObj = {} as VersionedObjectResult<NotifiedUsers>;
@@ -122,7 +124,7 @@ export default class ServerMatchingModel extends MatchingModel {
                     if (receivedObject.$type$ === 'Supply') {
                         console.log('Supply Obj Received:', receivedObject);
                         await this.channelManager.postToChannelIfNotExist(
-                            MatchingModel.channelId,
+                            this.participantsHash!,
                             res.obj
                         );
                         await this.identifyMatching(
@@ -133,7 +135,7 @@ export default class ServerMatchingModel extends MatchingModel {
                     } else if (receivedObject.$type$ === 'Demand') {
                         console.log('Demand Obj Received:', receivedObject);
                         await this.channelManager.postToChannelIfNotExist(
-                            MatchingModel.channelId,
+                            this.participantsHash!,
                             res.obj
                         );
                         await this.identifyMatching(
@@ -262,7 +264,7 @@ export default class ServerMatchingModel extends MatchingModel {
             {
                 object: matchResponse.hash,
                 person: [destPerson],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);

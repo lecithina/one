@@ -4,7 +4,7 @@
 
 ### 1. Created GroupApi Sub-API
 
-**File**: `/Users/gecko/src/lama/packages/models-exp/src/api/subApis/GroupApi.ts`
+**File**: `/Users/gecko/src/lama/packages/one.models/src/api/subApis/GroupApi.ts`
 
 A new sub-API has been created that provides reusable high-level operations for group management and attestation:
 
@@ -21,7 +21,7 @@ A new sub-API has been created that provides reusable high-level operations for 
 
 ### 2. Integrated with ONE API
 
-**File**: `/Users/gecko/src/lama/packages/models-exp/src/api/One.ts`
+**File**: `/Users/gecko/src/lama/packages/one.models/src/api/One.ts`
 
 The GroupApi has been integrated into the main ONE API class following the established lazy-loading pattern:
 
@@ -46,14 +46,14 @@ export default class One implements OneApi {
 
 ### 3. Built and Compiled
 
-The TypeScript code has been successfully compiled to JavaScript in `/Users/gecko/src/lama/packages/models-exp/lib/`
+The TypeScript code has been successfully compiled to JavaScript in `/Users/gecko/src/lama/packages/one.models/lib/`
 
 ## Usage Examples
 
 ### Basic Usage with ONE API
 
 ```javascript
-import One from '@refinio/models-exp';
+import One from '@refinio/one.models';
 
 // Initialize ONE API
 const oneApi = new One({

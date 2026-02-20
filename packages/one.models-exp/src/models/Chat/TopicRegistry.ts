@@ -1,20 +1,19 @@
-import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import {
-    getIdObject,
+    getObjectByIdHash,
     getObjectByIdObj,
     storeVersionedObject
 } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {Topic, TopicAppRegistry} from '../../recipes/ChatRecipes.js';
 
 /**
  * Registry that holds references to all the created topics.
  *
+ * Topic identity is computed from {participants, originalName} by ONE.core.
+ * The registry uses the stringified idHash as the key.
+ *
  * Singleton design pattern. To get the instance use @see this.load()
- * Note: This singleton way is bad, because it is bound to happen, that someone just calls the
- * constructor which will not create the registry if it does not exist, which will lead to errors.
  */
 export default class TopicRegistry {
     private static readonly id = 'TopicAppRegistry';
@@ -35,78 +34,112 @@ export default class TopicRegistry {
     }
 
     /**
-     * Removes the topic from the TopicRegistry by the given topicID.
-     * @param topicID
+     * Removes the topic from the TopicRegistry by the given idHash.
+     * @param topicIdHash - The computed idHash of the topic
      */
-    public async remove(topicID: string): Promise<void> {
+    public async remove(topicIdHash: SHA256IdHash<Topic>): Promise<void> {
         const registry = await getObjectByIdObj({$type$: 'TopicAppRegistry', id: TopicRegistry.id});
-        registry.obj.topics.delete(topicID);
+        registry.obj.topics.delete(topicIdHash as string);
         await TopicRegistry.updateTopicRegistry(registry.obj.topics);
     }
 
     /**
      * Registers the given topic into the TopicRegistry.
-     * @param topic
+     * @param topic - Object with topic and its computed idHash
      */
-    public async add(topic: UnversionedObjectResult<Topic>): Promise<Topic> {
+    public async add(topic: {obj: Topic; idHash: SHA256IdHash<Topic>}): Promise<Topic> {
         const registry = await getObjectByIdObj({$type$: 'TopicAppRegistry', id: TopicRegistry.id});
 
-        const channel = await getIdObject(topic.obj.channel);
-        registry.obj.topics.set(channel.id, topic.hash);
+        // Key by idHash (stringified) - this is the ONE.core computed identity
+        registry.obj.topics.set(topic.idHash as string, topic.idHash);
         await TopicRegistry.updateTopicRegistry(registry.obj.topics);
         return topic.obj;
     }
 
     /**
      * Retrieve all the topics in the TopicRegistry.
+     * @deprecated Use allWithIdHash() instead to avoid recalculating idHash
      */
     public async all(): Promise<Topic[]> {
+        const results = await this.allWithIdHash();
+        return results.map(r => r.topic);
+    }
+
+    /**
+     * Retrieve all topics with their idHashes (avoids recalculating).
+     */
+    public async allWithIdHash(): Promise<Array<{topic: Topic; idHash: SHA256IdHash<Topic>}>> {
         const registry = await getObjectByIdObj({$type$: 'TopicAppRegistry', id: TopicRegistry.id});
-        const topicsHashes = Array.from(registry.obj.topics.values());
-        return await Promise.all(
-            topicsHashes.map(async topicHash => {
-                return await getObject(topicHash);
+        const topicIdHashes = Array.from(registry.obj.topics.values());
+
+        // Filter out corrupted entries (empty or invalid hashes)
+        const validHashes = topicIdHashes.filter(hash => {
+            if (!hash || typeof hash !== 'string' || hash.length !== 64) {
+                console.error(`[TopicRegistry] ❌ Skipping corrupted entry: "${hash}"`);
+                return false;
+            }
+            return true;
+        });
+
+        const results = await Promise.all(
+            validHashes.map(async topicIdHash => {
+                try {
+                    const result = await getObjectByIdHash(topicIdHash);
+                    return {topic: result.obj, idHash: topicIdHash};
+                } catch (e) {
+                    console.error(`[TopicRegistry] ❌ Failed to load topic ${topicIdHash.substring(0, 16)}:`, e);
+                    return null;
+                }
             })
         );
+
+        return results.filter((r): r is {topic: Topic; idHash: SHA256IdHash<Topic>} => r !== null);
     }
 
     /**
-     * Retrieve topics by the given name.
-     * @param name
+     * Retrieve topic by its computed idHash.
+     * @param topicIdHash - The ONE.core computed idHash
      */
-    public async queryByName(name: string): Promise<Topic[]> {
+    public async queryByIdHash(topicIdHash: SHA256IdHash<Topic>): Promise<Topic | undefined> {
+        const registry = await getObjectByIdObj({$type$: 'TopicAppRegistry', id: TopicRegistry.id});
+        const foundTopicIdHash = registry.obj.topics.get(topicIdHash as string);
+
+        if (foundTopicIdHash === undefined) {
+            return undefined;
+        }
+
+        const result = await getObjectByIdHash(foundTopicIdHash);
+        return result.obj;
+    }
+
+    /**
+     * Retrieve topic by its originalName.
+     *
+     * Note: originalName is part of the topic identity. Multiple topics can have
+     * the same originalName if they have different participants.
+     *
+     * @param originalName - The topic's originalName (undefined for P2P topics)
+     * @returns First matching topic, or undefined
+     */
+    public async queryByOriginalName(originalName: string | undefined): Promise<Topic | undefined> {
         const topics = await this.all();
-        return topics.filter(topic => topic.name !== undefined && topic.name === name);
+        return topics.find(topic => topic.originalName === originalName);
     }
 
     /**
-     * Retrieve topic by the channel id.
-     * @param channelID
+     * Retrieve topics by their displayName.
+     *
+     * Note: displayName is mutable and not part of identity. Multiple topics
+     * can have the same displayName.
+     *
+     * @param displayName - The topic's displayName
+     * @returns Array of matching topics
      */
-    public async queryById(channelID: string): Promise<Topic | undefined> {
-        const registry = await getObjectByIdObj({$type$: 'TopicAppRegistry', id: TopicRegistry.id});
-        const foundTopic = registry.obj.topics.get(channelID);
-
-        if (foundTopic === undefined) {
-            return undefined;
-        }
-
-        return await getObject(foundTopic);
-    }
-
-    /**
-     * Retrieve topic hash by the channel id.
-     * @param channelID
-     */
-    public async queryHashById(channelID: string): Promise<SHA256Hash<Topic> | undefined> {
-        const registry = await getObjectByIdObj({$type$: 'TopicAppRegistry', id: TopicRegistry.id});
-        const foundTopic = registry.obj.topics.get(channelID);
-
-        if (foundTopic === undefined) {
-            return undefined;
-        }
-
-        return foundTopic;
+    public async queryByDisplayName(displayName: string): Promise<Topic[]> {
+        const topics = await this.all();
+        return topics.filter(topic =>
+            (topic.displayName ?? topic.originalName) === displayName
+        );
     }
 
     // --------------------------------- private ---------------------------------
@@ -121,7 +154,7 @@ export default class TopicRegistry {
         try {
             return await getObjectByIdObj({$type$: 'TopicAppRegistry', id: this.id});
         } catch (e) {
-            if (e.name === 'FileNotFoundError') {
+            if ((e as Error).name === 'FileNotFoundError') {
                 return await storeVersionedObject({
                     $type$: 'TopicAppRegistry',
                     id: TopicRegistry.id,

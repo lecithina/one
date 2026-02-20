@@ -41,8 +41,8 @@ export default class Models implements ModelsHelperType {
             if (typeof externalModels === 'boolean' && externalModels === false) {
                 this.models.leuteModel = new LeuteModel(commServerUrl);
                 this.models.channelManager = new ChannelManager(this.models.leuteModel);
-                this.models.questionnaireModel = new QuestionnaireModel(this.models.channelManager);
-                this.models.documentModel = new DocumentModel(this.models.channelManager);
+                this.models.questionnaireModel = new QuestionnaireModel(this.models.channelManager, this.models.leuteModel);
+                this.models.documentModel = new DocumentModel(this.models.channelManager, this.models.leuteModel);
                 this.models.iomManager = new IoMManager(this.models.leuteModel, commServerUrl);
                 this.models.topicModel = new TopicModel(
                     this.models.channelManager,
@@ -58,14 +58,23 @@ export default class Models implements ModelsHelperType {
                 }
                 if (
                     !externalModels.questionnaireModel &&
-                    this.models.channelManager !== undefined
+                    this.models.channelManager !== undefined &&
+                    this.models.leuteModel !== undefined
                 ) {
                     this.models.questionnaireModel = new QuestionnaireModel(
-                        this.models.channelManager
+                        this.models.channelManager,
+                        this.models.leuteModel
                     );
                 }
-                if (!externalModels.documentModel && this.models.channelManager !== undefined) {
-                    this.models.documentModel = new DocumentModel(this.models.channelManager);
+                if (
+                    !externalModels.documentModel &&
+                    this.models.channelManager !== undefined &&
+                    this.models.leuteModel !== undefined
+                ) {
+                    this.models.documentModel = new DocumentModel(
+                        this.models.channelManager,
+                        this.models.leuteModel
+                    );
                 }
                 if (!externalModels.iomManager && this.models.leuteModel !== undefined) {
                     this.models.iomManager = new IoMManager(this.models.leuteModel, commServerUrl);

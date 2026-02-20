@@ -1,8 +1,8 @@
 {
   "ios": {
-    "bundleIdentifier": "com.geckothesane.-refiniomodels-exp"
+    "bundleIdentifier": "com.geckothesane.-refinioone.models"
   },
   "android": {
-    "package": "com.geckothesane.refiniomodels-exp"
+    "package": "com.geckothesane.refinioone.models"
   }
 }

@@ -8,6 +8,9 @@ import {
 } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {sign} from '../misc/Signature.js';
 import {storeFileWithBlobDescriptor} from '../misc/storeFileWithBlobDescriptor.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 export type Consent = Consent_1_1_0;
 export const ConsentType = 'Consent_1_1_0';
@@ -32,7 +35,6 @@ type TextStatusTuple = [string, Consent_1_1_0['status']];
  *
  */
 export default class ConsentModel extends Model {
-    public static readonly channelId = 'consent';
     public consentState: StateMachine<
         'Uninitialised' | 'Given' | 'Revoked',
         'giveConsent' | 'revokeConsent' | 'shutdown'
@@ -42,10 +44,16 @@ export default class ConsentModel extends Model {
     public firstConsentDate: Date | undefined;
 
     private consentsToWrite: (FileStatusTuple | TextStatusTuple)[] = [];
-    private channelManager: ChannelManager | undefined;
+    private readonly channelManager: ChannelManager;
+    private readonly leuteModel: LeuteModel;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
 
-    constructor() {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
+
+        this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
+
         this.consentState = new StateMachine<
             'Uninitialised' | 'Given' | 'Revoked',
             'giveConsent' | 'revokeConsent' | 'shutdown'
@@ -72,18 +80,18 @@ export default class ConsentModel extends Model {
      *
      * It updates the state from storage if no consent changes where queued.
      * Else it writes the queue to storage
-     * @param channelManager
      */
-    public async init(channelManager: ChannelManager) {
+    public async init() {
         this.state.assertCurrentState('Uninitialised');
-        this.channelManager = channelManager;
 
-        await this.channelManager.createChannel(ConsentModel.channelId);
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
 
         // Update state from storage if no queued consents are present
         if (this.consentsToWrite.length === 0) {
             const latestChannelEntry = await this.channelManager.getObjects({
-                channelId: ConsentModel.channelId,
+                participants: this.participantsHash,
                 count: 1
             });
 
@@ -117,7 +125,7 @@ export default class ConsentModel extends Model {
 
         // Get the first consent after queue has potentially been written
         const allChannelEntrys = await this.channelManager.getObjects({
-            channelId: ConsentModel.channelId
+            participants: this.participantsHash
         });
 
         // The channel can be empty
@@ -174,10 +182,6 @@ export default class ConsentModel extends Model {
     }
 
     private async writeConsentText(text: string, status: Consent_1_1_0['status']) {
-        if (this.channelManager === undefined) {
-            throw new Error('init() has not been called yet');
-        }
-
         const consent: Consent_1_1_0 = {
             $type$: 'Consent_1_1_0',
             text: text,
@@ -190,17 +194,13 @@ export default class ConsentModel extends Model {
         const signedConsent = await sign(consentResult.hash);
 
         await this.channelManager.postToChannel(
-            ConsentModel.channelId,
+            this.participantsHash!,
             signedConsent.obj,
             undefined
         );
     }
 
     private async writeConsent(file: File, status: Consent_1_1_0['status']) {
-        if (this.channelManager === undefined) {
-            throw new Error('init() has not been called yet');
-        }
-
         const blobDescriptor = await storeFileWithBlobDescriptor(file);
 
         const consent: Consent_1_1_0 = {
@@ -215,7 +215,7 @@ export default class ConsentModel extends Model {
         const signedConsent = await sign(consentResult.hash);
 
         await this.channelManager.postToChannel(
-            ConsentModel.channelId,
+            this.participantsHash!,
             signedConsent.obj,
             undefined
         );

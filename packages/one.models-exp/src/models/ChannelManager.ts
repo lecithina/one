@@ -1,6 +1,6 @@
 import {registerCrdtAlgorithm} from '@refinio/one.core-exp/lib/crdts/CrdtAlgorithmRegistry.js';
 import {calculateHashOfObj, calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
-import {getAllEntries} from '@refinio/one.core-exp/lib/reverse-map-query.js';
+import {getAllIdObjectEntries, getAllEntries} from '@refinio/one.core-exp/lib/reverse-map-query.js';
 import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
 import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
 import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
@@ -16,7 +16,7 @@ import type {
     Person,
     VersionNode
 } from '@refinio/one.core-exp/lib/recipes.js';
-import type {LinkedListEntry, ChannelInfo, ChannelRegistry} from '../recipes/ChannelRecipes.js';
+import type {LinkedListEntry, ChannelInfo, ChannelRegistry, ChannelTrustLevel} from '../recipes/ChannelRecipes.js';
 import type {Profile} from '../recipes/Leute/Profile.js';
 import type {CreationTime} from '../recipes/MetaRecipes.js';
 import type {
@@ -29,6 +29,7 @@ import {
     getIdObject,
     getObjectByIdHash,
     getObjectByIdObj,
+    getVersionsNodes,
     storeVersionedObject
 } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import type LeuteModel from './Leute/LeuteModel.js';
@@ -49,38 +50,41 @@ type OneObjectInterfaces = OneUnversionedObjectInterfaces & OneVersionedObjectIn
 /**
  * Logs a channel manager message.
  *
- * @param channelId
+ * @param participantsHash
  * @param owner
  * @param message
  */
-function logWithId(
-    channelId: string | null,
+function logWithParticipants(
+    participantsHash: SHA256Hash<HashGroup<Person>> | null,
     owner: SHA256IdHash<Person> | undefined | null,
     message: string
 ) {
-    MessageBus.send('log', `${String(channelId)} # ${String(owner)} # ${message}`);
+    const shortHash = participantsHash ? participantsHash.substring(0, 8) : 'null';
+    MessageBus.send('log', `${shortHash} # ${String(owner)} # ${message}`);
 }
 
 /**
- * Logs a channel manager message.
+ * Logs a channel manager message (debug level).
  *
- * @param channelId
+ * @param participantsHash
  * @param owner
  * @param message
  */
-function logWithId_Debug(
-    channelId: string | null,
+function logWithParticipants_Debug(
+    participantsHash: SHA256Hash<HashGroup<Person>> | null,
     owner: SHA256IdHash<Person> | undefined | null,
     message: string
 ) {
-    MessageBus.send('debug', `${String(channelId)} # ${String(owner)} # ${message}`);
+    const shortHash = participantsHash ? participantsHash.substring(0, 8) : 'null';
+    MessageBus.send('debug', `${shortHash} # ${String(owner)} # ${message}`);
 }
 
 /**
  * This represents a document but not the content,
  */
 export type Channel = {
-    id: string;
+    participants: SHA256Hash<HashGroup<Person>>;
+    discriminator?: string;
     owner?: SHA256IdHash<Person>;
 };
 
@@ -95,9 +99,9 @@ export enum Order {
 /**
  * Options used for selecting a specific channel
  *
- * Owners and channelIds must match in order to be returned. So if you specify one owner and one
- * channelId you will get one channel. If you specify two owners and two channelIds you get up
- * to four channels (all combinations of owner / channelId - if a corresponding channel exists)
+ * Owners and participants must match in order to be returned. So if you specify one owner and one
+ * participants hash you will get one channel. If you specify two owners and two participants you get up
+ * to four channels (all combinations of owner / participants - if a corresponding channel exists)
  *
  * The other stuff is additive, so if you specify one 'channel' and one 'channelInfoHash' you
  * will get two entries.
@@ -105,8 +109,9 @@ export enum Order {
  * If an element is missing, this means that all of them should be queried.
  */
 export type ChannelSelectionOptions = {
-    channelId?: string; // Query channels that have this id
-    channelIds?: string[]; // Query channels that have one of these ids.
+    participants?: SHA256Hash<HashGroup<Person>>; // Query channels with these participants
+    participantsList?: SHA256Hash<HashGroup<Person>>[]; // Query channels with one of these participant sets
+    discriminator?: string; // Query channels with this discriminator (for multi-topic support)
     owner?: SHA256IdHash<Person> | null | 'mainId'; // Query channels that have this owner.
     owners?: (SHA256IdHash<Person> | null | 'mainId')[]; // Query channels that have one of these
     // owners.
@@ -151,7 +156,7 @@ export type QueryOptions = ChannelSelectionOptions & DataSelectionOptions;
 // TODO This is supposed to be "T extends OneObjectTypes = OneObjectTypes",
 //  but this needs a few code fixes down the line, since this type is used with all kinds of stuff
 export type ObjectData<T = unknown> = {
-    channelId: string; // The channel id
+    channelParticipants: SHA256Hash<HashGroup<Person>>; // The channel participants hash
     channelOwner?: SHA256IdHash<Person>; // The owner of the channel
     channelEntryHash: SHA256Hash<LinkedListEntry>; // The reference to the channel entry object
 
@@ -188,7 +193,7 @@ export type RawChannelEntry = {
  * A channel is a list of objects stored as merkle-tree indexed by time.
  * The list is sorted by creation time so that it can be distributed and merged.
  *
- * Each channel is identified by a channelId (just a string) and the owner.
+ * Each channel is identified by a participants hash (SHA256Hash<HashGroup<Person>>) and the owner.
  * In a distributed network only the owner can create channels.
  * TODO: explain more about access rights and distribution and everything!
  *
@@ -206,14 +211,14 @@ export default class ChannelManager {
     private static readonly postNELockName = 'ChannelManager_postNELock';
     private static readonly cacheLockName = 'ChannelManager_cacheLock_';
     private static readonly registryLockName = 'ChannelManager_registryLock';
-    
+
     // Add instance ID for tracking
     private readonly instanceId: string = Math.random().toString(36).substring(2, 10);
 
     public onUpdated = new OEvent<
         (
             channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-            channelId: string,
+            channelParticipants: SHA256Hash<HashGroup<Person>>,
             channelOwner: SHA256IdHash<Person> | null,
             timeOfEarliestChange: Date,
             data: Array<RawChannelEntry & {isNew: boolean}>
@@ -266,15 +271,18 @@ export default class ChannelManager {
         MessageBus.send('debug', `[CHANNEL_INSTANCE] ChannelManager.init() called on instance: ${this.instanceId}`);
         registerCrdtAlgorithm(new LinkedListCrdtAlgorithm());
 
-        // Load the cache from the registry
-        await this.loadRegistryCacheFromOne();
-
-        // Register event handlers
+        // Register event handlers FIRST - before any async operations
+        // This ensures no ChannelInfo events are missed during cache loading
+        // (ObjectEventDispatcher discards events when no handler is registered)
         this.disconnectOnVersionedObjListener = objectEvents.onNewVersion(
             this.processNewVersion.bind(this),
             'ChannelManager: processNewVersion',
             'ChannelInfo'
         );
+
+        // Load the cache from the registry (safe - handler already registered)
+        await this.loadRegistryCacheFromOne();
+
         MessageBus.send('debug', `[CHANNEL_INSTANCE] ChannelManager.init() completed on instance: ${this.instanceId}, cache size: ${this.channelInfoCache.size}`);
     }
 
@@ -292,60 +300,151 @@ export default class ChannelManager {
     // ######## Channel management ########
 
     /**
-     * Create a new channel.
+     * Calculate the ChannelInfo ID hash for a channel with given parameters.
      *
-     * If the channel already exists, this call is a noop.
+     * This is a static helper that calculates the channel identity hash without
+     * creating or accessing the channel. Use this when you need to know what
+     * a channel's idHash would be (e.g., for waiting on CHUM sync).
      *
-     * @param channelId - The id of the channel. See class description for more details
-     * on how ids and channels are handled.
+     * Channel identity = participants + discriminator + owner
+     *
+     * @param participantsHash - The HashGroup hash of participants
+     * @param owner - The channel owner (required for channel identity)
+     * @param discriminator - Optional discriminator for multi-topic support
+     * @returns The SHA256IdHash that identifies this channel
+     */
+    public static async calculateChannelInfoIdHash(
+        participantsHash: SHA256Hash<HashGroup<Person>>,
+        owner: SHA256IdHash<Person>,
+        discriminator?: string
+    ): Promise<SHA256IdHash<ChannelInfo>> {
+        return await calculateIdHashOfObj({
+            $type$: 'ChannelInfo',
+            participants: participantsHash,
+            ...(discriminator !== undefined && {discriminator}),
+            owner
+        }) as SHA256IdHash<ChannelInfo>;
+    }
+
+    /**
+     * Create a new channel identified by its participants.
+     *
+     * If a channel with the same participants and owner already exists, this call is a noop.
+     *
+     * @param participants - Array of Person IDs that participate in this channel.
      * @param owner - If the owner is not passed, then your own main identity is used. If the
      * owner is NULL, then no owner is set. If a value is given, then the value will be used as
      * an owner.
+     * @param existingParticipantsHash - Optional existing HashGroup to reuse
+     * @param discriminator - Optional discriminator for multi-topic support
+     * @param demandsTrustLevel - Optional ABAC trust level requirement ('none' for public)
+     * @returns Object containing channelInfoIdHash and participantsHash
      */
     public async createChannel(
-        channelId: string,
-        owner?: SHA256IdHash<Person> | null
-    ): Promise<SHA256IdHash<ChannelInfo>> {
-        MessageBus.send('debug', `[CHANNEL_INSTANCE] createChannel called for '${channelId}' on instance: ${this.instanceId}`);
+        participants: SHA256IdHash<Person>[],
+        owner?: SHA256IdHash<Person> | null,
+        existingParticipantsHash?: SHA256Hash<HashGroup<Person>>,
+        discriminator?: string,
+        demandsTrustLevel?: ChannelTrustLevel
+    ): Promise<{
+        channelInfoIdHash: SHA256IdHash<ChannelInfo>;
+        participantsHash: SHA256Hash<HashGroup<Person>>;
+    }> {
+        console.log(`[ChannelManager] ========== CREATE CHANNEL ==========`);
+        console.log(`[ChannelManager] participants count: ${participants?.length}`);
+        console.log(`[ChannelManager] participants:`, participants?.map(p => String(p).substring(0, 16)));
+        console.log(`[ChannelManager] owner param: ${owner === undefined ? 'undefined' : owner === null ? 'null' : String(owner).substring(0, 16)}`);
+        console.log(`[ChannelManager] existingParticipantsHash: ${existingParticipantsHash ? existingParticipantsHash.substring(0, 16) : 'none'}`);
+        console.log(`[ChannelManager] discriminator: ${discriminator ?? 'none'}`);
+        console.log(`[ChannelManager] demandsTrustLevel: ${demandsTrustLevel ?? 'none (default)'}`);
+
+        // Runtime validation: participants must be an array
+        if (!Array.isArray(participants)) {
+            const errMsg = `createChannel called with non-array participants: ${typeof participants} = ${JSON.stringify(participants).substring(0, 100)}`;
+            MessageBus.send('error', errMsg);
+            console.error('[ChannelManager] ' + errMsg);
+            console.error('[ChannelManager] Stack trace:', new Error().stack);
+            throw new Error(errMsg);
+        }
+        MessageBus.send('debug', `[CHANNEL_INSTANCE] createChannel called for ${participants.length} participants on instance: ${this.instanceId}`);
 
         if (owner === undefined) {
             owner = await this.calculateDefaultOwner();
+            console.log(`[ChannelManager] Owner was undefined, calculated default: ${owner ? String(owner).substring(0, 16) : 'null/undefined'}`);
         }
 
         if (owner === null) {
-            owner = undefined;
+            throw new Error('Channel owner cannot be null. Owner is required for channel identity.');
+        }
+
+        console.log(`[ChannelManager] Final owner for channel: ${String(owner).substring(0, 16)}`);
+
+        // Use existing HashGroup if provided, otherwise create new one
+        let participantsHash: SHA256Hash<HashGroup<Person>>;
+        if (existingParticipantsHash) {
+            participantsHash = existingParticipantsHash;
+            // Extract participants from the existing HashGroup for access grants
+            const hashGroup = await getObject<HashGroup<Person>>(existingParticipantsHash);
+            participants = hashGroup.person ? Array.from(hashGroup.person) as SHA256IdHash<Person>[] : participants;
+            console.log(`[ChannelManager] Using existing HashGroup: ${participantsHash.substring(0, 16)}, ${participants.length} participants`);
+        } else {
+            const hashGroup: HashGroup<Person> = {
+                $type$: 'HashGroup',
+                person: new Set(participants)
+            };
+            console.log(`[ChannelManager] Created HashGroup Set, size: ${hashGroup.person.size}`);
+            console.log(`[ChannelManager] HashGroup members:`, Array.from(hashGroup.person).map(p => String(p).substring(0, 16)));
+
+            const hashGroupResult = await storeUnversionedObject(hashGroup);
+            participantsHash = hashGroupResult.hash;
+            console.log(`[ChannelManager] Stored HashGroup, hash: ${participantsHash.substring(0, 16)}`);
+
+            // Grant access to the HashGroup object itself so it can sync via CHUM
+            // CRITICAL: Create INDIVIDUAL access for each person for CHUM sync to work across fresh pairings
+            const {createAccess} = await import('@refinio/one.core-exp/lib/access.js');
+            const {SET_ACCESS_MODE} = await import('@refinio/one.core-exp/lib/storage-base-common.js');
+            for (const person of participants) {
+                await createAccess([{
+                    object: participantsHash,
+                    person: [person],
+                    hashGroup: [],
+                    mode: SET_ACCESS_MODE.ADD
+                }]);
+            }
+            console.log(`[ChannelManager] Granted individual Access to HashGroup ${participantsHash.substring(0, 16)} for ${participants.length} participants`);
         }
 
         // Add debug logs before channel creation
-        logWithId(channelId, owner, 'createChannel - START');
-        
+        logWithParticipants(participantsHash, owner, 'createChannel - START');
+
         // Debug output to show cache state
         MessageBus.send('debug', `[CHANNEL] Cache state before creation - channels: ${this.channelInfoCache.size}`);
-        
+
         // Display sample of channels in cache
         const channelSample = Array.from(this.channelInfoCache.entries())
             .slice(0, 5)
-            .map(([hash, info]) => `${info.id}:${info.owner || 'null'}:${hash.substring(0, 8)}`);
+            .map(([hash, info]) => `${info.participants?.substring(0, 8) ?? 'null'}:${info.owner || 'null'}:${hash.substring(0, 8)}`);
         MessageBus.send('debug', `[CHANNEL] Sample channels in cache: ${JSON.stringify(channelSample)}`);
-        
-        // Calculate channel hash
+
+        // Calculate channel hash - identity is based on participants + discriminator + owner
         const channelInfoIdHash = await calculateIdHashOfObj({
             $type$: 'ChannelInfo',
-            id: channelId,
-            owner: owner
+            participants: participantsHash,
+            ...(discriminator !== undefined && {discriminator}),
+            owner
         });
-        
+
         // Debug whether channel exists in cache
         const existsInCache = this.channelInfoCache.has(channelInfoIdHash);
         MessageBus.send('debug', `[CHANNEL] Channel exists in cache before creation: ${existsInCache}`);
-        
+
         // Check if exists in storage and update cache if needed
         let existsInStorage = false;
         try {
             await getObjectByIdHash<ChannelInfo>(channelInfoIdHash);
             existsInStorage = true;
             MessageBus.send('debug', `[CHANNEL] Channel exists in storage before creation: true`);
-            
+
             // If channel exists in storage but not in cache, update the cache
             if (!existsInCache) {
                 MessageBus.send('debug', `[CHANNEL] Channel exists in storage but not in cache, updating cache`);
@@ -355,24 +454,51 @@ export default class ChannelManager {
             MessageBus.send('debug', `[CHANNEL] Channel exists in storage before creation: false`);
         }
 
-        // Original channel creation logic
+        // Create channel if it doesn't exist
         if (existsInStorage) {
-            logWithId(channelId, owner, 'createChannel - END: Existed');
+            logWithParticipants(participantsHash, owner, 'createChannel - END: Existed');
         } else {
-            await storeVersionedObject({
-                $type$: 'ChannelInfo',
-                id: channelId,
-                owner
+            // Set up Promise to wait for processNewVersion to complete for this channel
+            // This ensures cache is updated before we return
+            const channelReady = new Promise<void>(resolve => {
+                const unsubscribe = this.onUpdated.listen((updatedIdHash: SHA256IdHash<ChannelInfo>) => {
+                    if (updatedIdHash === channelInfoIdHash) {
+                        unsubscribe();
+                        resolve();
+                    }
+                });
             });
 
-            // Create the cache entry.
-            // We cannot wait for the hook to make the entry, because following posts
-            // might be faster than the hook, so let's add the channel explicitly to
-            // the registry
-            await this.addChannelIfNotExist(channelInfoIdHash);
+            // Store the channel - this triggers processNewVersion asynchronously
+            await storeVersionedObject({
+                $type$: 'ChannelInfo',
+                participants: participantsHash,
+                ...(discriminator !== undefined && {discriminator}),
+                owner,
+                // ABAC: Include demandsTrustLevel if specified (e.g., 'none' for public channels)
+                ...(demandsTrustLevel !== undefined && {demandsTrustLevel})
+            });
 
-            logWithId(channelId, owner, 'createChannel - END: Created');
+            // Wait for processNewVersion to complete and update cache
+            await channelReady;
+
+            logWithParticipants(participantsHash, owner, 'createChannel - END: Created');
         }
+
+        // ALWAYS ensure IdAccess for CHUM sync - grant INDIVIDUAL access to each participant
+        // CRITICAL: Create separate IdAccess for each person for CHUM sync to work across fresh pairings
+        // This must run regardless of whether channel existed, to ensure proper sync
+        const {createAccess} = await import('@refinio/one.core-exp/lib/access.js');
+        const {SET_ACCESS_MODE} = await import('@refinio/one.core-exp/lib/storage-base-common.js');
+        for (const person of participants) {
+            await createAccess([{
+                id: channelInfoIdHash,
+                person: [person],
+                hashGroup: [],
+                mode: SET_ACCESS_MODE.ADD
+            }]);
+        }
+        console.log(`[ChannelManager] 🔐 Created/Ensured individual IdAccess for ${channelInfoIdHash.substring(0, 16)} with ${participants.length} participants`);
 
         // Debug state after creation
         try {
@@ -380,91 +506,81 @@ export default class ChannelManager {
             const existsInCacheAfter = this.channelInfoCache.has(channelInfoIdHash);
             const channelInfo = this.channelInfoCache.get(channelInfoIdHash);
             MessageBus.send('debug', `[CHANNEL] After creation - In cache: ${existsInCacheAfter}, Head: ${channelInfo?.head || 'null'}`);
-            
+
             // Check storage state
             try {
+                await getObjectByIdHash<ChannelInfo>(channelInfoIdHash);
+                MessageBus.send('debug', `[CHANNEL] After creation - In storage: true`);
+
+                // Get head from storage if possible
                 try {
-                    await getObjectByIdHash<ChannelInfo>(channelInfoIdHash);
-                    MessageBus.send('debug', `[CHANNEL] After creation - In storage: true`);
-                    
-                    // Get head from storage if possible
-                    try {
-                        const storedVersion = await getCurrentVersion<ChannelInfo>(channelInfoIdHash);
-                        MessageBus.send('debug', `[CHANNEL] After creation - Stored head: ${storedVersion.head || 'null'}`);
-                    } catch (e) {
-                        MessageBus.send('debug', `[CHANNEL] Could not get stored version: ${String(e)}`);
-                    }
-                } catch (error) {
-                    MessageBus.send('debug', `[CHANNEL] After creation - In storage: false`);
+                    const storedVersion = await getCurrentVersion<ChannelInfo>(channelInfoIdHash);
+                    MessageBus.send('debug', `[CHANNEL] After creation - Stored head: ${storedVersion.head || 'null'}`);
+                } catch (e) {
+                    MessageBus.send('debug', `[CHANNEL] Could not get stored version: ${String(e)}`);
                 }
             } catch (error) {
-                MessageBus.send('debug', `[CHANNEL] Error checking final storage: ${String(error)}`);
+                MessageBus.send('debug', `[CHANNEL] After creation - In storage: false`);
             }
         } catch (error) {
             MessageBus.send('debug', `[CHANNEL] Error in debug logging: ${String(error)}`);
         }
 
-        return channelInfoIdHash;
+        return {channelInfoIdHash, participantsHash};
     }
 
     /**
-     * Create a new channel with Group-based access for participants.
+     * Create a new channel with a named Group for access control.
      *
      * This method:
-     * 1. Creates the channel
-     * 2. Creates a Group with the given participants
+     * 1. Creates the channel (which creates the HashGroup internally)
+     * 2. Creates a named Group referencing the same HashGroup
      * 3. Grants the Group access to the channel
      *
-     * @param channelId - Channel identifier
-     * @param channelName - Name for the Group (defaults to channelId)
-     * @param participants - Array of Person IDs to include in the Group
+     * @param groupName - Name for the Group
+     * @param participants - Array of Person IDs to include in the channel
      * @param owner - Channel owner (defaults to default owner)
-     * @returns Object containing channelInfoIdHash and groupIdHash
+     * @returns Object containing channelInfoIdHash, groupIdHash, and participantsHash
      */
     public async createChannelWithGroup(
-        channelId: string,
-        channelName: string | undefined,
+        groupName: string,
         participants: SHA256IdHash<Person>[],
         owner?: SHA256IdHash<Person> | null
     ): Promise<{
         channelInfoIdHash: SHA256IdHash<ChannelInfo>;
         groupIdHash: SHA256IdHash<Group>;
-        hashGroupHash: SHA256Hash<HashGroup<Person>>;
+        participantsHash: SHA256Hash<HashGroup<Person>>;
     }> {
-        // 1. Create the channel
-        const channelInfoIdHash = await this.createChannel(channelId, owner);
+        // 1. Create the channel (this creates the HashGroup internally)
+        const {channelInfoIdHash, participantsHash} = await this.createChannel(participants, owner);
 
-        // 2. Create HashGroup with participants
-        const hashGroup: HashGroup<Person> = {
-            $type$: 'HashGroup',
-            person: new Set(participants)
-        };
-        const hashGroupResult = await storeUnversionedObject(hashGroup);
-
-        // 3. Create Group referencing the HashGroup
+        // 2. Create named Group referencing the same HashGroup
         const group: Group = {
             $type$: 'Group',
-            name: channelName || channelId,
-            hashGroup: hashGroupResult.hash
+            name: groupName,
+            hashGroup: participantsHash
         };
         const groupResult = await storeVersionedObject(group);
 
-        // 4. Grant Group access to the channel
+        // 3. Grant INDIVIDUAL access to each person for CHUM sync
+        // CRITICAL: Create separate IdAccess for each person for CHUM sync to work across fresh pairings
         const {createAccess} = await import('@refinio/one.core-exp/lib/access.js');
         const {SET_ACCESS_MODE} = await import('@refinio/one.core-exp/lib/storage-base-common.js');
-        await createAccess([{
-            id: channelInfoIdHash,
-            person: [],
-            group: [groupResult.idHash],
-            mode: SET_ACCESS_MODE.ADD
-        }]);
+        for (const person of participants) {
+            await createAccess([{
+                id: channelInfoIdHash,
+                person: [person],
+                hashGroup: [],
+                mode: SET_ACCESS_MODE.ADD
+            }]);
+        }
 
-        MessageBus.send('log', `Created channel '${channelId}' with Group '${channelName || channelId}' (${participants.length} participants)`);
+        MessageBus.send('log', `Created channel with Group '${groupName}' (${participants.length} participants, individual access)`);
 
         return {
             channelInfoIdHash,
             groupIdHash: groupResult.idHash,
-            hashGroupHash: hashGroupResult.hash
+            participantsHash
         };
     }
 
@@ -477,18 +593,25 @@ export default class ChannelManager {
     public async channels(options?: ChannelSelectionOptions): Promise<Channel[]> {
         const channelInfos = await this.getMatchingChannelInfos(options);
         return channelInfos.map(info => {
-            return {id: info.id, owner: info.owner};
+            return {
+                participants: info.participants,
+                discriminator: info.discriminator,
+                owner: info.owner
+            };
         });
     }
 
     /**
      * Check if passed channel exists.
      *
-     * @param channelId
+     * @param participants - The participants hash identifying the channel
      * @param owner
      */
-    public async hasChannel(channelId: string, owner: SHA256IdHash<Person>): Promise<boolean> {
-        return (await this.channels({channelId, owner})).length > 0;
+    public async hasChannel(
+        participants: SHA256Hash<HashGroup<Person>>,
+        owner: SHA256IdHash<Person>
+    ): Promise<boolean> {
+        return (await this.channels({participants, owner})).length > 0;
     }
 
     /**
@@ -622,52 +745,44 @@ export default class ChannelManager {
     /**
      * Post a new object to a channel.
      *
-     * @param channelId - The id of the channel to post to
+     * @param participants - The participants hash identifying the channel
      * @param data - The object to post to the channel
      * @param channelOwner - If the owner is not passed, then your own main identity is used.
-     * If the
-     * owner is NULL, then no owner is set. If a value is given, then the value will be used as
+     * If the owner is NULL, then no owner is set. If a value is given, then the value will be used as
      * an owner.
      * @param timestamp
      * @param author
+     * @param discriminator - Optional discriminator for multi-topic support
      */
     public async postToChannel<T extends OneObjectTypes>(
-        channelId: string,
+        participants: SHA256Hash<HashGroup<Person>>,
         data: T,
         channelOwner?: SHA256IdHash<Person> | null,
         timestamp?: number,
-        author?: SHA256IdHash<Person>
+        author?: SHA256IdHash<Person>,
+        discriminator?: string
     ): Promise<void> {
-        MessageBus.send('debug', `[CHANNEL_INSTANCE] postToChannel called for '${channelId}' on instance: ${this.instanceId}`);
-        
+        MessageBus.send('debug', `[CHANNEL_INSTANCE] postToChannel called for participants ${participants.substring(0, 8)} on instance: ${this.instanceId}`);
+
         // Determine the owner to use for posting.
-        // The owner can be the passed one, or the default one if none was passed.
-        // It is no owner if null is passed.
-        let owner: SHA256IdHash<Person> | undefined;
-        const myMainId = await this.calculateDefaultOwner();
-
-        if (channelOwner === null) {
-            owner = undefined;
-        } else {
-            owner = channelOwner;
-        }
-
-        if (channelOwner === undefined) {
-            owner = myMainId;
-        }
+        // Each participant posts to their own owner channel for encryption/offline support.
+        // Reading merges all owner channels via multiChannelObjectIterator.
+        const owner: SHA256IdHash<Person> = channelOwner ?? await this.calculateDefaultOwner();
 
         if (author === undefined) {
-            author = myMainId;
+            author = owner;
         }
 
+        // Channel identity is based on participants + discriminator + owner
         const channelInfoIdHash = await calculateIdHashOfObj({
             $type$: 'ChannelInfo',
-            id: channelId,
-            owner: owner
+            participants: participants,
+            ...(discriminator !== undefined && {discriminator}),
+            owner
         });
 
         // Setup the merge handler
-        const cacheEntry = this.channelInfoCache.get(channelInfoIdHash);
+        let cacheEntry = this.channelInfoCache.get(channelInfoIdHash);
         if (!cacheEntry) {
             // Before throwing an error, check if the channel exists in storage but not in cache
             try {
@@ -676,34 +791,51 @@ export default class ChannelManager {
                 MessageBus.send('debug', `[CHANNEL] Channel exists in storage but not in cache during post, updating cache`);
                 await this.addChannelIfNotExist(channelInfoIdHash);
                 // Try again with the updated cache
-                if (!this.channelInfoCache.get(channelInfoIdHash)) {
+                cacheEntry = this.channelInfoCache.get(channelInfoIdHash);
+                if (!cacheEntry) {
                     throw new Error('Failed to update cache with existing channel');
                 }
             } catch (error) {
-                throw new Error('This channel does not exist, you cannot post to it.');
+                // Channel doesn't exist - auto-create it for group chats (when owner is set)
+                if (owner !== undefined) {
+                    MessageBus.send('debug', `[CHANNEL] Auto-creating channel for owner ${String(owner).substring(0, 16)} with participants ${String(participants).substring(0, 16)}`);
+                    // Pass existing participantsHash to ensure IdAccess uses the same HashGroup
+                    await this.createChannel(
+                        [...await this.getParticipantsFromHash(participants)],
+                        owner,
+                        participants,  // Use original HashGroup for IdAccess
+                        discriminator
+                    );
+                    cacheEntry = this.channelInfoCache.get(channelInfoIdHash);
+                    if (!cacheEntry) {
+                        throw new Error('Failed to create channel for posting');
+                    }
+                } else {
+                    throw new Error('This channel does not exist, you cannot post to it.');
+                }
             }
         }
 
         // Post the data
         try {
             await serializeWithType(ChannelManager.postLockName, async () => {
-                logWithId(channelId, owner, 'postToChannel - START');
-                
+                logWithParticipants(participants, owner, 'postToChannel - START');
+
                 // Debug the state of the channel before posting
                 const channelBeforePost = this.channelInfoCache.get(channelInfoIdHash);
-                MessageBus.send('debug', `[CHANNEL_POST] Before posting to channel ${channelId} - head: ${channelBeforePost?.head || 'null'}`);
-                
-                await this.internalChannelPost(channelId, owner, data, author, timestamp);
-                
+                MessageBus.send('debug', `[CHANNEL_POST] Before posting to channel ${participants.substring(0, 8)} - head: ${channelBeforePost?.head || 'null'}`);
+
+                await this.internalChannelPost(participants, owner, data, author, timestamp, discriminator);
+
                 // Debug the state of the channel after posting
                 const channelAfterPost = this.channelInfoCache.get(channelInfoIdHash);
-                MessageBus.send('debug', `[CHANNEL_POST] After posting to channel ${channelId} - head: ${channelAfterPost?.head || 'null'}`);
-                
+                MessageBus.send('debug', `[CHANNEL_POST] After posting to channel ${participants.substring(0, 8)} - head: ${channelAfterPost?.head || 'null'}`);
+
                 // Verify the channel info was properly updated in storage
                 try {
                     const storedVersion = await getCurrentVersion<ChannelInfo>(channelInfoIdHash);
                     MessageBus.send('debug', `[CHANNEL_POST] Stored version after post - head: ${storedVersion.head || 'null'}`);
-                    
+
                     // Detect and fix head pointer mismatch
                     if (channelAfterPost?.head !== storedVersion.head) {
                         MessageBus.send('debug', `[CHANNEL_POST] Head pointer mismatch detected - cache: ${channelAfterPost?.head}, storage: ${storedVersion.head}`);
@@ -711,11 +843,41 @@ export default class ChannelManager {
                 } catch (e) {
                     MessageBus.send('debug', `[CHANNEL_POST] Error verifying storage after post: ${String(e)}`);
                 }
-                
-                logWithId(channelId, owner, 'postToChannel - END');
+
+                // Emit onUpdated event synchronously after posting
+                // ONLY when ObjectEventDispatcher is NOT initialized (browser platform)
+                // When ObjectEventDispatcher IS initialized (Electron), processNewVersion will emit
+                // Emitting in both cases causes duplicate AI responses
+                if (!objectEvents.isInitialized()) {
+                    try {
+                        console.log(`[CHANNEL_POST] 🔍 About to get latest channel info for ${participants.substring(0, 8)} (sync emit - no ObjectEventDispatcher)`);
+                        const latestChannelInfo = await getCurrentVersion<ChannelInfo>(channelInfoIdHash);
+                        const latestEntry = latestChannelInfo.head;
+                        console.log(`[CHANNEL_POST] 🔍 latestEntry = ${latestEntry ? String(latestEntry).substring(0, 16) + '...' : 'NULL'}`);
+                        if (latestEntry) {
+                            const entry = (await getObject(latestEntry)) as unknown as RawChannelEntry;
+                            console.log(`[CHANNEL_POST] ✅ Emitting onUpdated for ${participants.substring(0, 8)}`);
+                            this.onUpdated.emit(
+                                channelInfoIdHash,
+                                participants,
+                                owner || null,
+                                new Date(entry.creationTime),
+                                [{...entry, isNew: true}]
+                            );
+                        } else {
+                            console.log(`[CHANNEL_POST] ❌ latestEntry is null - cannot emit onUpdated for ${participants.substring(0, 8)}`);
+                        }
+                    } catch (e) {
+                        console.log(`[CHANNEL_POST] ❌ Error emitting onUpdated: ${String(e)}`);
+                    }
+                } else {
+                    console.log(`[CHANNEL_POST] ⏭️  Skipping sync emit - ObjectEventDispatcher will handle via processNewVersion`);
+                }
+
+                logWithParticipants(participants, owner, 'postToChannel - END');
             });
         } catch (e) {
-            logWithId(channelId, owner, `postToChannel - FAIL: ${String(e)}`);
+            logWithParticipants(participants, owner, `postToChannel - FAIL: ${String(e)}`);
             throw e;
         }
     }
@@ -726,44 +888,35 @@ export default class ChannelManager {
      * Note: This will iterate over the whole tree if the object does not exist, so it might
      *       be slow.
      *
-     * @param channelId - The id of the channel to post to
+     * @param participants - The participants hash identifying the channel
      * @param data - The object to post to the channel
      * @param channelOwner - If the owner it's not passed, then the {@link this.defaultOwner} is
      * set. If the owner it's NULL, then no owner is set. If a value is given, then the value
      * will be used as an owner.
+     * @param discriminator - Optional discriminator for multi-topic support
      */
     public async postToChannelIfNotExist<T extends OneObjectTypes>(
-        channelId: string,
+        participants: SHA256Hash<HashGroup<Person>>,
         data: T,
-        channelOwner?: SHA256IdHash<Person> | null
+        channelOwner?: SHA256IdHash<Person> | null,
+        discriminator?: string
     ): Promise<void> {
         // Determine the owner to use for posting.
-        // The owner can be the passed one, or the default one if none was passed.
-        // It is no owner if null is passed.
-        let owner: SHA256IdHash<Person> | undefined;
-
-        if (channelOwner === null) {
-            owner = undefined;
-        } else {
-            owner = channelOwner;
-        }
-
-        if (channelOwner === undefined) {
-            owner = await this.calculateDefaultOwner();
-        }
+        // Each participant posts to their own owner channel for encryption/offline support.
+        const owner: SHA256IdHash<Person> = channelOwner ?? await this.calculateDefaultOwner();
 
         try {
             // We need to serialize here, because two posts of the same item must be serialized
             // in order for the second one to wait until the first one was inserted.
             await serializeWithType(ChannelManager.postNELockName, async () => {
-                logWithId(channelId, owner, 'postToChannelIfNotExist - START');
+                logWithParticipants(participants, owner, 'postToChannelIfNotExist - START');
 
                 // Calculate the hash of the passed object. We will compare it with existing entries
                 const dataHash = await calculateHashOfObj(data);
 
                 // Iterate over the channel to see whether the object exists.
                 let exists = false;
-                for await (const item of this.objectIterator({channelId, owner})) {
+                for await (const item of this.objectIterator({participants, owner, discriminator})) {
                     if (item.dataHash === dataHash) {
                         exists = true;
                     }
@@ -771,14 +924,14 @@ export default class ChannelManager {
 
                 // Post only if it does not exist
                 if (exists) {
-                    logWithId(channelId, owner, 'postToChannelIfNotExist - END: existed');
+                    logWithParticipants(participants, owner, 'postToChannelIfNotExist - END: existed');
                 } else {
-                    await this.postToChannel(channelId, data, owner);
-                    logWithId(channelId, owner, 'postToChannelIfNotExist - END: posted');
+                    await this.postToChannel(participants, data, owner, undefined, undefined, discriminator);
+                    logWithParticipants(participants, owner, 'postToChannelIfNotExist - END: posted');
                 }
             });
         } catch (e) {
-            logWithId(channelId, owner, `postToChannelIfNotExist - FAIL: ${String(e)}`);
+            logWithParticipants(participants, owner, `postToChannelIfNotExist - FAIL: ${String(e)}`);
             throw e;
         }
     }
@@ -822,10 +975,14 @@ export default class ChannelManager {
     ): Promise<ObjectData<OneObjectInterfaces[T]>[]> {
         // Use iterator interface to collect all objects
         const objects: ObjectData<OneObjectInterfaces[T]>[] = [];
+        const start = Date.now();
+        let iterCount = 0;
 
         for await (const obj of this.objectIteratorWithType(type, queryOptions)) {
             objects.push(obj);
+            iterCount++;
         }
+        console.log(`[ChannelManager] getObjectsWithType(${type}): ${iterCount} objects in ${Date.now() - start}ms`);
 
         // Decide, whether to return it reversed, or not
         if (queryOptions && queryOptions.orderBy === Order.Descending) {
@@ -979,7 +1136,9 @@ export default class ChannelManager {
     private async *multiChannelObjectIterator(
         queryOptions?: QueryOptions
     ): AsyncIterableIterator<ObjectData<OneObjectTypes>> {
+        const channelStart = Date.now();
         const channels = await this.getMatchingChannelInfos(queryOptions);
+        console.log(`[ChannelManager] multiChannelObjectIterator: ${channels.length} channels found in ${Date.now() - channelStart}ms`);
 
         // prepare the options for the single channel iterator
         let from: Date | undefined;
@@ -1070,7 +1229,7 @@ export default class ChannelManager {
 
         // Build meta data object and return it
         return {
-            channelId: entry.channelInfo.id,
+            channelParticipants: entry.channelInfo.participants,
             channelOwner: entry.channelInfo.owner,
             channelEntryHash: entry.channelEntryHash,
             id: ChannelManager.encodeEntryId(entry.channelInfoIdHash, entry.channelEntryHash),
@@ -1105,7 +1264,7 @@ export default class ChannelManager {
         ids?: string[],
         loadAuthor?: boolean
     ): AsyncIterableIterator<RawChannelEntry> {
-        logWithId(channelInfo.id, channelInfo.owner, 'singleChannelObjectIterator - ENTER');
+        logWithParticipants(channelInfo.participants, channelInfo.owner, 'singleChannelObjectIterator - ENTER');
 
         // Select the item or entry iterator based on whether ids were passed
         if (ids) {
@@ -1114,8 +1273,8 @@ export default class ChannelManager {
             yield* this.entryIterator(channelInfo, from, to, loadAuthor);
         }
 
-        logWithId(
-            channelInfo.id,
+        logWithParticipants(
+            channelInfo.participants,
             channelInfo.owner,
             'singleChannelObjectIterator - LEAVE: exhausted entries'
         );
@@ -1140,18 +1299,18 @@ export default class ChannelManager {
         to?: Date,
         loadAuthor?: boolean
     ): AsyncIterableIterator<RawChannelEntry> {
-        logWithId(channelInfo.id, channelInfo.owner, 'entryIterator - ENTER');
+        logWithParticipants(channelInfo.participants, channelInfo.owner, 'entryIterator - ENTER');
         
         // Calculate the channel hash first so we can include it in error messages
         const channelInfoIdHash = await calculateIdHashOfObj(channelInfo);
         
         if (!channelInfo.head) {
-            logWithId(channelInfo.id, channelInfo.owner, 'entryIterator - LEAVE: no entries');
-            MessageBus.send('debug', `[CHANNEL_CONTENT] Channel ${channelInfo.id} has no head pointer, cannot iterate content - channel hash: ${channelInfoIdHash}`);
+            logWithParticipants(channelInfo.participants, channelInfo.owner, 'entryIterator - LEAVE: no entries');
+            MessageBus.send('debug', `[CHANNEL_CONTENT] Channel ${channelInfo.participants.substring(0, 8)} has no head pointer, cannot iterate content - channel hash: ${channelInfoIdHash}`);
             return;
         }
 
-        MessageBus.send('debug', `[CHANNEL_CONTENT] Starting iteration of channel ${channelInfo.id} with head: ${channelInfo.head} - channel hash: ${channelInfoIdHash}`);
+        MessageBus.send('debug', `[CHANNEL_CONTENT] Starting iteration of channel ${channelInfo.participants.substring(0, 8)} with head: ${channelInfo.head} - channel hash: ${channelInfoIdHash}`);
         let entryCount = 0;
 
         // Iterate over all elements and yield each element
@@ -1159,8 +1318,8 @@ export default class ChannelManager {
             entryCount++;
             const currentEntryHash = entry.linkedListEntryHash;
 
-            logWithId_Debug(
-                channelInfo.id,
+            logWithParticipants_Debug(
+                channelInfo.participants,
                 channelInfo.owner,
                 `entryIterator: iterate ${entry.linkedListEntryHash}`
             );
@@ -1201,8 +1360,8 @@ export default class ChannelManager {
             };
         }
 
-        MessageBus.send('debug', `[CHANNEL_CONTENT] Finished iterating channel ${channelInfo.id}, found ${entryCount} entries`);
-        logWithId(channelInfo.id, channelInfo.owner, 'entryIterator - LEAVE: exhausted entries');
+        MessageBus.send('debug', `[CHANNEL_CONTENT] Finished iterating channel ${channelInfo.participants.substring(0, 8)}, found ${entryCount} entries`);
+        logWithParticipants(channelInfo.participants, channelInfo.owner, 'entryIterator - LEAVE: exhausted entries');
     }
 
     /**
@@ -1222,7 +1381,7 @@ export default class ChannelManager {
         to?: Date,
         loadAuthor?: boolean
     ): AsyncIterableIterator<RawChannelEntry> {
-        logWithId(channelInfo.id, channelInfo.owner, 'itemIterator - ENTER');
+        logWithParticipants(channelInfo.participants, channelInfo.owner, 'itemIterator - ENTER');
 
         // Calculate the id hash
         const channelInfoIdHash = await calculateIdHashOfObj(channelInfo);
@@ -1279,7 +1438,7 @@ export default class ChannelManager {
         // yield the items
         yield* entries;
 
-        logWithId(channelInfo.id, channelInfo.owner, 'itemIterator - LEAVE: exhausted entries');
+        logWithParticipants(channelInfo.participants, channelInfo.owner, 'itemIterator - LEAVE: exhausted entries');
     }
 
     /**
@@ -1324,7 +1483,7 @@ export default class ChannelManager {
         yieldCommonHistoryElement: boolean = true,
         onlyDifferentElements: boolean = false
     ): AsyncIterableIterator<RawChannelEntry & {iterIndex: number; activeIteratorCount: number}> {
-        logWithId(null, null, `mergeIteratorMostCurrent - ENTER: ${iterators.length} iterators`);
+        logWithParticipants(null, null, `mergeIteratorMostCurrent - ENTER: ${iterators.length} iterators`);
 
         // This array holds the topmost value of each iterator
         // The position of the element in this array matches the position in the iterators array.
@@ -1456,13 +1615,13 @@ export default class ChannelManager {
                 previousItem.creationTimeHash === mostCurrentItem.creationTimeHash &&
                 previousItem.channelInfoIdHash === mostCurrentItem.channelInfoIdHash
             ) {
-                logWithId_Debug(
+                logWithParticipants_Debug(
                     null,
                     null,
                     `mergeIteratorMostCurrent: skipped value from iterator ${mostCurrentIndex}: duplicate with previous`
                 );
             } else {
-                logWithId_Debug(
+                logWithParticipants_Debug(
                     null,
                     null,
                     `mergeIteratorMostCurrent: picked value from iterator ${mostCurrentIndex}`
@@ -1490,7 +1649,7 @@ export default class ChannelManager {
             previousItem = mostCurrentItem;
         }
 
-        logWithId(null, null, 'mergeIteratorMostCurrent - LEAVE');
+        logWithParticipants(null, null, 'mergeIteratorMostCurrent - LEAVE');
     }
 
     // ######## Entry id and channel selection stuff ########
@@ -1542,13 +1701,13 @@ export default class ChannelManager {
         options?: ChannelSelectionOptions
     ): Promise<ChannelInfo[]> {
         MessageBus.send('debug', `[CHANNEL_INSTANCE] getMatchingChannelInfos called on instance: ${this.instanceId}, options: ${JSON.stringify(options)}`);
-        logWithId(null, null, `getMatchingChannelInfos - START: ${JSON.stringify(options)}`);
+        logWithParticipants(null, null, `getMatchingChannelInfos - START: ${JSON.stringify(options)}`);
 
         // #### Check parameters ####
 
-        if (options && options.channelId && options.channelIds) {
+        if (options && options.participants && options.participantsList) {
             throw new Error(
-                "You cannot specify 'channelId' and 'channelIds' at the same time in query options!"
+                "You cannot specify 'participants' and 'participantsList' at the same time in query options!"
             );
         }
         if (options && options.owner !== undefined && options.owners) {
@@ -1577,13 +1736,13 @@ export default class ChannelManager {
 
         // #### Map parameters ####
 
-        // Map options.channelId(s) to a single variable
-        let channelIds: string[] | null = null;
-        if (options && options.channelId) {
-            channelIds = [options.channelId];
+        // Map options.participants to a single variable
+        let participantsList: SHA256Hash<HashGroup<Person>>[] | null = null;
+        if (options && options.participants) {
+            participantsList = [options.participants];
         }
-        if (options && options.channelIds) {
-            channelIds = options.channelIds;
+        if (options && options.participantsList) {
+            participantsList = options.participantsList;
         }
 
         // Map options.owner(s) to a single variable
@@ -1649,12 +1808,12 @@ export default class ChannelManager {
         const selectedChannelInfos: ChannelInfo[] = [];
         const selectedChannelIdHashes: SHA256IdHash<ChannelInfo>[] = [];
 
-        // Channel selection based on user / channel id
-        // It is an AND relation, so both criteria have to match in order for the channel to
+        // Channel selection based on owner / participants / discriminator
+        // It is an AND relation, so all criteria have to match in order for the channel to
         // be selected
-        if (owners || channelIds) {
+        if (owners || participantsList || options?.discriminator !== undefined) {
             for (const channelInfo of this.channelInfoCache.values()) {
-                if (channelIds && !channelIds.includes(channelInfo.id)) {
+                if (participantsList && !participantsList.includes(channelInfo.participants)) {
                     continue;
                 }
 
@@ -1665,19 +1824,138 @@ export default class ChannelManager {
                     continue;
                 }
 
+                // Filter by discriminator if specified
+                if (options?.discriminator !== undefined && channelInfo.discriminator !== options.discriminator) {
+                    continue;
+                }
+
                 selectedChannelInfos.push(channelInfo);
+            }
+        }
+
+        // CRITICAL: Discover ALL owner channels from storage
+        // Multiple owners can have channels with same participants+discriminator (same ID hash).
+        // We need to iterate ALL version nodes to find each owner's channel, not just getCurrentVersion().
+        if (participantsList) {
+            for (const participantsHash of participantsList) {
+                try {
+                    // Get the HashGroup to know all potential owners
+                    const hashGroup = await getObject<HashGroup<Person>>(participantsHash);
+                    const participants = hashGroup.person ? Array.from(hashGroup.person) : [];
+
+                    // Query storage for ChannelInfo objects referencing this HashGroup
+                    const channelInfoHashes = await getAllEntries(
+                        participantsHash,
+                        'ChannelInfo'
+                    ) as Array<SHA256Hash<ChannelInfo>>;
+
+                    // Track which owners we've already found for this participants+discriminator combo
+                    const foundOwners = new Set<string>();
+
+                    // First, note which owners are already in selectedChannelInfos
+                    for (const existing of selectedChannelInfos) {
+                        if (existing.participants === participantsHash) {
+                            foundOwners.add(existing.owner || 'null');
+                        }
+                    }
+
+                    for (const channelInfoHash of channelInfoHashes) {
+                        // Get the idHash for this ChannelInfo
+                        const channelInfoObj = await getObject<ChannelInfo>(channelInfoHash);
+                        const channelInfoIdHash = await calculateIdHashOfObj(channelInfoObj) as SHA256IdHash<ChannelInfo>;
+
+                        // Check discriminator filter if specified
+                        if (options?.discriminator !== undefined && channelInfoObj.discriminator !== options.discriminator) {
+                            continue;
+                        }
+
+                        // Get ALL version nodes for this channel ID hash
+                        // Each version node may have a different owner
+                        try {
+                            const versionNodes = await getVersionsNodes<ChannelInfo>(channelInfoIdHash);
+
+                            // Collect ALL concurrent versions per owner (not just highest depth)
+                            // Concurrent updates create forked versions - we need ALL of them to see all messages
+                            const ownerVersions = new Map<string, Array<{info: ChannelInfo, depth: number, hash: SHA256Hash}>>();
+
+                            for (const versionNode of versionNodes) {
+                                try {
+                                    const channelInfo = await getObject<ChannelInfo>(versionNode.data);
+                                    const ownerKey = channelInfo.owner || 'null';
+
+                                    // Skip if we already have this owner in selectedChannelInfos
+                                    if (foundOwners.has(ownerKey)) {
+                                        continue;
+                                    }
+
+                                    // Skip if owner filter specified and doesn't match
+                                    if (owners && !owners.includes(channelInfo.owner === undefined ? null : channelInfo.owner)) {
+                                        continue;
+                                    }
+
+                                    // Skip if discriminator doesn't match
+                                    if (options?.discriminator !== undefined && channelInfo.discriminator !== options.discriminator) {
+                                        continue;
+                                    }
+
+                                    // Collect ALL versions for this owner (concurrent branches)
+                                    if (!ownerVersions.has(ownerKey)) {
+                                        ownerVersions.set(ownerKey, []);
+                                    }
+                                    ownerVersions.get(ownerKey)!.push({info: channelInfo, depth: versionNode.depth, hash: versionNode.data});
+                                } catch (versionError) {
+                                    MessageBus.send('debug', `[CHANNEL] Failed to load version node data: ${String(versionError)}`);
+                                }
+                            }
+
+                            // Add ALL concurrent versions for each owner to results
+                            // This ensures messages from all forks are visible
+                            for (const [ownerKey, versions] of ownerVersions) {
+                                foundOwners.add(ownerKey);
+                                // Deduplicate by head hash to avoid duplicate messages
+                                const seenHeads = new Set<string>();
+                                for (const {info: channelInfo, depth} of versions) {
+                                    const headKey = channelInfo.head || 'null';
+                                    if (!seenHeads.has(headKey)) {
+                                        seenHeads.add(headKey);
+                                        console.log(`[ChannelManager] 📥 Discovered owner channel from version nodes: owner=${channelInfo.owner?.substring(0, 8) || 'null'}, participants=${participantsHash.substring(0, 8)}, head=${channelInfo.head?.substring(0, 8) || 'null'}, depth=${depth}`);
+                                        selectedChannelInfos.push(channelInfo);
+                                    }
+                                }
+                            }
+                        } catch (versionNodesError) {
+                            // Fall back to getCurrentVersion if getVersionsNodes fails
+                            MessageBus.send('debug', `[CHANNEL] getVersionsNodes failed, falling back: ${String(versionNodesError)}`);
+
+                            const channelInfo = await getCurrentVersion<ChannelInfo>(channelInfoIdHash);
+                            const ownerKey = channelInfo.owner || 'null';
+
+                            if (!foundOwners.has(ownerKey)) {
+                                if (!owners || owners.includes(channelInfo.owner === undefined ? null : channelInfo.owner)) {
+                                    foundOwners.add(ownerKey);
+                                    selectedChannelInfos.push(channelInfo);
+                                }
+                            }
+                        }
+                    }
+                } catch (discoveryError) {
+                    // Reverse map query failed - not fatal, continue with cache results
+                    MessageBus.send('debug', `[CHANNEL] Storage discovery failed for ${participantsHash.substring(0, 8)}: ${String(discoveryError)}`);
+                }
             }
         }
 
         // Channel selection by Channel object
         // Calculate the id hashes of the matching channels
+        // With owner as part of identity, each owner has their own channel idHash
         if (channels) {
             const idHashes = await Promise.all(
                 channels.map(channel =>
                     calculateIdHashOfObj({
                         $type$: 'ChannelInfo',
-                        id: channel.id,
-                        owner: channel.owner
+                        participants: channel.participants,
+                        ...(channel.discriminator !== undefined && {discriminator: channel.discriminator}),
+                        ...(channel.owner !== undefined && {owner: channel.owner})
                     })
                 )
             );
@@ -1708,7 +1986,7 @@ export default class ChannelManager {
 
         // If no selection was done, then return all of them
         if (
-            !channelIds &&
+            !participantsList &&
             !owners &&
             !channels &&
             !channelInfoHashes &&
@@ -1740,7 +2018,7 @@ export default class ChannelManager {
         // the unification works based on the addresses of the ChannelInfo instance in the cache.
         const uniqueSelection = Array.from(new Set(selectedChannelInfos));
 
-        logWithId(
+        logWithParticipants(
             null,
             null,
             `getMatchingChannelInfos - End: selected ${uniqueSelection.length} channels/versions`
@@ -1753,20 +2031,20 @@ export default class ChannelManager {
         return Promise.all(
             uniqueSelection.map(async channelInfo => {
                 const channelInfoIdHash = await calculateIdHashOfObj(channelInfo);
-                
+
                 MessageBus.send(
                     'debug',
-                    `[CHANNEL] Verifying channel info for query - id: ${channelInfo.id}, owner: ${channelInfo.owner || 'null'}, hash: ${channelInfoIdHash}`
+                    `[CHANNEL] Verifying channel info for query - participants: ${channelInfo.participants.substring(0, 8)}, owner: ${channelInfo.owner || 'null'}, hash: ${channelInfoIdHash}`
                 );
-                
+
                 try {
                     // Always get the latest version from storage to ensure we have the correct head
                     const latestVersion = await getCurrentVersion(channelInfoIdHash);
-                    
+
                     if (channelInfo.head !== latestVersion.head) {
                         MessageBus.send(
                             'debug',
-                            `[CHANNEL] Head mismatch detected - id: ${channelInfo.id}, cached head: ${channelInfo.head || 'null'}, stored head: ${latestVersion.head || 'null'}`
+                            `[CHANNEL] Head mismatch detected - participants: ${channelInfo.participants.substring(0, 8)}, cached head: ${channelInfo.head || 'null'}, stored head: ${latestVersion.head || 'null'}`
                         );
                         
                         // Update cache with correct head
@@ -1782,7 +2060,7 @@ export default class ChannelManager {
                 } catch (error) {
                     MessageBus.send(
                         'debug',
-                        `[CHANNEL] Error refreshing channel info - id: ${channelInfo.id}, error: ${String(error)}`
+                        `[CHANNEL] Error refreshing channel info - participants: ${channelInfo.participants.substring(0, 8)}, error: ${String(error)}`
                     );
                     
                     // Fallback to original info with head check
@@ -1867,7 +2145,7 @@ export default class ChannelManager {
                                     const newProfile: Profile = {
                                         ...metadataObj,
                                         owner: myId,
-                                        profileId: `ChannelAttachedProfile ${entry.channelInfoIdHash} ${entry.channelInfo.id}`
+                                        profileId: `ChannelAttachedProfile ${entry.channelInfoIdHash} ${entry.channelInfo.participants.substring(0, 16)}`
                                     };
 
                                     try {
@@ -1892,15 +2170,27 @@ export default class ChannelManager {
                         return () => {
                             this.onUpdated.emit(
                                 caughtObject.idHash,
-                                newChannelInfo.id,
+                                newChannelInfo.participants,
                                 newChannelInfo.owner || null,
                                 new Date(changedElements[changedElements.length - 1].creationTime),
                                 changedElements
                             );
                         };
                     } else {
+                        // IMPORTANT: Even with no new elements, emit for NEW channels so createChannel's
+                        // waiting Promise can resolve. This happens when creating an empty channel.
+                        const isNewChannel = oldChannelInfo === undefined || oldChannelInfo.head === undefined;
                         return () => {
-                            // No emits necessary
+                            if (isNewChannel) {
+                                this.onUpdated.emit(
+                                    caughtObject.idHash,
+                                    newChannelInfo.participants,
+                                    newChannelInfo.owner || null,
+                                    new Date(),
+                                    []
+                                );
+                            }
+                            // Otherwise no emit - just an update with no new content
                         };
                     }
                 }
@@ -1920,23 +2210,24 @@ export default class ChannelManager {
     private async addChannelIfNotExist(
         channelInfoIdHash: SHA256IdHash<ChannelInfo>
     ): Promise<void> {
-        // Determine the channel id and owner
-        let channelId: string;
+        // Determine the channel participants and owner
+        // Note: Use getObjectByIdHash to get the full object since owner is no longer part of identity
+        let channelParticipants: SHA256Hash<HashGroup<Person>>;
         let channelOwner: SHA256IdHash<Person> | undefined;
         {
-            const channelInfo = await getIdObject(channelInfoIdHash);
-            channelId = channelInfo.id;
-            channelOwner = channelInfo.owner;
+            const channelInfoResult = await getObjectByIdHash(channelInfoIdHash);
+            channelParticipants = channelInfoResult.obj.participants;
+            channelOwner = channelInfoResult.obj.owner;
         }
 
         // Add debug logs
-        MessageBus.send('debug', `[CHANNEL] addChannelIfNotExist - Checking: ${channelId}, owner: ${channelOwner || 'null'}`);
-        
+        MessageBus.send('debug', `[CHANNEL] addChannelIfNotExist - Checking: ${channelParticipants.substring(0, 8)}, owner: ${channelOwner || 'null'}`);
+
         try {
             // Check if it exists in cache
             const inCache = this.channelInfoCache.has(channelInfoIdHash);
             MessageBus.send('debug', `[CHANNEL] Channel exists in cache: ${inCache}`);
-            
+
             // Check if it exists in storage
             try {
                 const existsInStorage = await getObjectByIdHash(channelInfoIdHash);
@@ -1947,30 +2238,28 @@ export default class ChannelManager {
         } catch (error) {
             MessageBus.send('debug', `[CHANNEL] Error in debug logging: ${String(error)}`);
         }
-        
+
         try {
             await serializeWithType(
                 `${ChannelManager.cacheLockName}${channelInfoIdHash}`,
                 async () => {
-                    logWithId(channelId, channelOwner, 'addChannelIfNotExist - START');
+                    logWithParticipants(channelParticipants, channelOwner, 'addChannelIfNotExist - START');
                     if (this.channelInfoCache.has(channelInfoIdHash)) {
-                        logWithId(
-                            channelId,
+                        logWithParticipants(
+                            channelParticipants,
                             channelOwner,
                             'addChannelIfNotExist - END: already existed'
                         );
                     } else {
-                        this.channelInfoCache.set(
-                            channelInfoIdHash,
-                            await getCurrentVersion(channelInfoIdHash)
-                        );
+                        const result = await getObjectByIdHash<ChannelInfo>(channelInfoIdHash);
+                        this.channelInfoCache.set(channelInfoIdHash, result.obj);
                         await this.saveRegistryCacheToOne();
-                        logWithId(channelId, channelOwner, 'addChannelIfNotExist - END: added');
+                        logWithParticipants(channelParticipants, channelOwner, 'addChannelIfNotExist - END: added');
                     }
                 }
             );
         } catch (e) {
-            logWithId(channelId, channelOwner, `addChannelIfNotExist - FAIL: ${String(e)}`);
+            logWithParticipants(channelParticipants, channelOwner, `addChannelIfNotExist - FAIL: ${String(e)}`);
             throw e;
         }
     }
@@ -1998,7 +2287,7 @@ export default class ChannelManager {
      * Load the latest channel registry version into the the cache.
      */
     private async loadRegistryCacheFromOne(): Promise<void> {
-        logWithId(null, null, 'loadRegistryCacheFromOne - START');
+        logWithParticipants(null, null, 'loadRegistryCacheFromOne - START');
         MessageBus.send('debug', `[CHANNEL_REGISTRY] START loading registry into cache`);
         
         await serializeWithType(ChannelManager.registryLockName, async () => {
@@ -2049,28 +2338,28 @@ export default class ChannelManager {
                     try {
                         MessageBus.send('debug', `[CHANNEL_REGISTRY] Loading channel with ID hash: ${channelIdHash}`);
                         const channelInfoResult = await getObjectByIdHash(channelIdHash);
-                        
+
                         // Get channel details
-                        const channelId = channelInfoResult.obj.id;
+                        const channelParticipants = channelInfoResult.obj.participants;
                         const channelOwner = channelInfoResult.obj.owner;
                         const channelHead = channelInfoResult.obj.head;
-                        
+
                         this.channelInfoCache.set(channelIdHash, channelInfoResult.obj);
-                        
-                        MessageBus.send('debug', `[CHANNEL_REGISTRY] Loaded channel: ${channelId}, owner: ${channelOwner || 'null'}, head: ${channelHead || 'null'}, version: ${channelInfoResult.hash}`);
-                        
+
+                        MessageBus.send('debug', `[CHANNEL_REGISTRY] Loaded channel: ${channelParticipants.substring(0, 8)}, owner: ${channelOwner || 'null'}, head: ${channelHead || 'null'}, version: ${channelInfoResult.hash}`);
+
                         if (channelHead) {
                             try {
                                 const headEntry = await getObject<LinkedListEntry>(channelHead);
                                 const entriesCount = await this.countChannelEntries(channelHead);
-                                MessageBus.send('debug', `[CHANNEL_REGISTRY] Channel ${channelId} has ${entriesCount} entries, head: ${channelHead}, previous: ${headEntry.previous || 'null'}`);
+                                MessageBus.send('debug', `[CHANNEL_REGISTRY] Channel ${channelParticipants.substring(0, 8)} has ${entriesCount} entries, head: ${channelHead}, previous: ${headEntry.previous || 'null'}`);
                             } catch (headError) {
-                                MessageBus.send('debug', `[CHANNEL_REGISTRY] Error getting head entry for channel ${channelId}: ${String(headError)}`);
+                                MessageBus.send('debug', `[CHANNEL_REGISTRY] Error getting head entry for channel ${channelParticipants.substring(0, 8)}: ${String(headError)}`);
                             }
                         } else {
-                            MessageBus.send('debug', `[CHANNEL_REGISTRY] Channel ${channelId} has no head (empty channel)`);
+                            MessageBus.send('debug', `[CHANNEL_REGISTRY] Channel ${channelParticipants.substring(0, 8)} has no head (empty channel)`);
                         }
-                        
+
                         successCount++;
                     } catch (e) {
                         // This means that there is no version - should not happen. The empty
@@ -2083,35 +2372,25 @@ export default class ChannelManager {
 
             const endTime = Date.now();
             MessageBus.send('debug', `[CHANNEL_REGISTRY] Loaded ${successCount} channels successfully, ${errorCount} failures, time: ${endTime - startTime}ms`);
-            
-            // List channel counts by type
-            const channelsByType = new Map<string, number>();
+
+            // List channel counts by participant count
+            const channelsByParticipantCount = new Map<number, number>();
             for (const channelInfo of this.channelInfoCache.values()) {
-                // Try to categorize channels by naming pattern
-                let type = 'unknown';
-                if (channelInfo.id.includes('<->')) {
-                    type = 'one-to-one';
-                } else if (channelInfo.id === 'EveryoneTopic') {
-                    type = 'everyone';
-                } else if (channelInfo.id === 'GlueOneTopic') {
-                    type = 'glue';
-                } else if (channelInfo.id === 'mainFileSystemChannelId') {
-                    type = 'filesystem';
-                }
-                
-                channelsByType.set(type, (channelsByType.get(type) || 0) + 1);
+                // Categorize channels by number of participants
+                // We can't easily count participants without loading the HashGroup,
+                // so for now just track total channels
+                const count = channelsByParticipantCount.get(0) || 0;
+                channelsByParticipantCount.set(0, count + 1);
             }
-            
-            for (const [type, count] of channelsByType.entries()) {
-                MessageBus.send('debug', `[CHANNEL_REGISTRY] Channel type "${type}": ${count} channels`);
-            }
+
+            MessageBus.send('debug', `[CHANNEL_REGISTRY] Total channels: ${this.channelInfoCache.size}`);
             
             this.loadedRegistryVersion = registry.$versionHash$;
             MessageBus.send('debug', `[CHANNEL_REGISTRY] Registry version loaded: ${registry.$versionHash$}`);
         });
         
         MessageBus.send('debug', `[CHANNEL_REGISTRY] DONE loading registry into cache, total channels: ${this.channelInfoCache.size}`);
-        logWithId(null, null, 'loadRegistryCacheFromOne - END');
+        logWithParticipants(null, null, 'loadRegistryCacheFromOne - END');
     }
 
     /**
@@ -2161,15 +2440,16 @@ export default class ChannelManager {
          * @param accessHash
          * @returns
          */
-        async function extractPersonsFromIdAccessObject(accessHash: SHA256Hash<IdAccess>) {
-            const accessObject = await getObjectWithType(accessHash, 'IdAccess');
+        async function extractPersonsFromIdAccessObject(accessIdHash: SHA256IdHash<IdAccess>) {
+            // Use getObjectByIdHash for ID hashes (not getObjectWithType which expects concrete hashes)
+            const accessResult = await getObjectByIdHash<IdAccess>(accessIdHash);
+            const accessObject = accessResult.obj;
             let allSharedPersons: SHA256IdHash<Person>[] = [];
-            if (accessObject.group.length > 0) {
+            if (accessObject.hashGroup.length > 0) {
                 const groupPersons = await Promise.all(
-                    accessObject.group.map(async groupId => {
-                        const groupObject = await getObjectByIdHash(groupId);
-                        // Resolve HashGroup to get members
-                        const hashGroupObject = await getObject(groupObject.obj.hashGroup);
+                    // accessObject.hashGroup contains HashGroup hashes directly
+                    accessObject.hashGroup.map(async hashGroupHash => {
+                        const hashGroupObject = await getObject(hashGroupHash);
                         return Array.from(hashGroupObject.person);
                     })
                 );
@@ -2185,7 +2465,8 @@ export default class ChannelManager {
         }
 
         // Extract the access objects pointing to the channel info
-        const channelAccessObjects = await getAllEntries(channelInfoIdHash, 'IdAccess');
+        // IMPORTANT: IdAccess is an ID object, use getAllIdObjectEntries (not getAllEntries)
+        const channelAccessObjects = await getAllIdObjectEntries(channelInfoIdHash, 'IdAccess');
         const personNested = await Promise.all(
             channelAccessObjects.map(async value => extractPersonsFromIdAccessObject(value))
         );
@@ -2237,28 +2518,58 @@ export default class ChannelManager {
      *
      * Attention: This is an impure plan, because it always generates a new element
      *            with a new creation time even if the payload was posted before
-     *
-     * @param channelId - The channel to post to
+     */
+
+    /**
+     * Get participants array from a HashGroup hash.
+     * @param participantsHash - Hash of the HashGroup containing participants
+     * @returns Array of participant Person IDs
+     */
+    private async getParticipantsFromHash(
+        participantsHash: SHA256Hash<HashGroup<Person>>
+    ): Promise<SHA256IdHash<Person>[]> {
+        const hashGroup = await getObject(participantsHash);
+        return Array.from(hashGroup.person) as SHA256IdHash<Person>[];
+    }
+
+    /**
+     * Internal implementation of posting to a channel.
+     * @param participants - The participants hash of the channel
      * @param channelOwner - Owner of the channel to post to
      * @param payload - Payload of the post
      * @param author - Author of chat message
      * @param timestamp - Timestamp that is used as creation time
+     * @param discriminator - Optional discriminator for multi-topic support
      * @returns
      */
     private async internalChannelPost(
-        channelId: string,
+        participants: SHA256Hash<HashGroup<Person>>,
         channelOwner: SHA256IdHash<Person> | undefined,
         payload: OneObjectTypes,
         author?: SHA256IdHash<Person>,
-        timestamp?: number
+        timestamp?: number,
+        discriminator?: string
     ): Promise<VersionedObjectResult<ChannelInfo>> {
-        // Load latest ChannelInfo
+        const postId = Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+        const t0 = Date.now();
+        console.log(`[CHANNEL-POST:${postId}] START internalChannelPost participants=${participants.substring(0, 8)} owner=${channelOwner?.substring(0, 8) || 'none'}`);
+
+        // Owner is required for proper multi-peer channel operation
+        if (!channelOwner) {
+            throw new Error(`Cannot post to channel without owner. Participants: ${participants.substring(0, 16)}`);
+        }
+
+        // Load latest ChannelInfo (identity is based on participants + discriminator + owner)
         const channelInfoIdHash = await calculateIdHashOfObj({
             $type$: 'ChannelInfo',
-            id: channelId,
+            participants: participants,
+            ...(discriminator !== undefined && {discriminator}),
             owner: channelOwner
         });
+        console.log(`[CHANNEL-POST:${postId}] T+${Date.now() - t0}ms: calculated idHash=${channelInfoIdHash.substring(0, 8)}`);
+
         const latestChannelInfo = (await getObjectByIdHash<ChannelInfo>(channelInfoIdHash)).obj;
+        console.log(`[CHANNEL-POST:${postId}] T+${Date.now() - t0}ms: loaded latest ChannelInfo, head=${latestChannelInfo.head?.substring(0, 8) || 'null'}, versionHash=${latestChannelInfo.$versionHash$?.substring(0, 8) || 'none'}`)
 
         // Insert new element into linked list
         const newHeadHash = await linkedListInsert(
@@ -2268,63 +2579,160 @@ export default class ChannelManager {
                 // Collect metadata that shall be included
                 const metadata: SHA256Hash[] = [];
                 if (author !== undefined) {
-                    metadata.push(
-                        (await this.leuteModel.trust.affirm(creationTimeResult.hash, author)).hash
-                    );
+                    console.log(`[CHANNEL-POST:${postId}] metadata: BEFORE affirm, author=${author.substring(0, 8)}`);
+                    const affirmResult = await this.leuteModel.trust.affirm(creationTimeResult.hash, author);
+                    console.log(`[CHANNEL-POST:${postId}] metadata: AFTER affirm, signatureHash=${affirmResult.hash.substring(0, 8)}`);
+                    metadata.push(affirmResult.hash);
 
                     if (this.getChannelSettingsAppendSenderProfile(channelInfoIdHash)) {
+                        console.log(`[CHANNEL-POST:${postId}] metadata: looking for profile, author=${author.substring(0, 8)}`);
                         const profiles = await (await this.leuteModel.me()).profiles(author);
+                        console.log(`[CHANNEL-POST:${postId}] metadata: found ${profiles.length} profiles for author`);
                         const defaultProfile = profiles.filter(
                             profile =>
                                 profile.profileId === 'default' &&
                                 profile.owner === author &&
                                 profile.personId === author
                         );
+                        console.log(`[CHANNEL-POST:${postId}] metadata: ${defaultProfile.length} matching default profiles (owner===author && personId===author)`);
                         if (
                             defaultProfile.length > 0 &&
                             defaultProfile[0].loadedVersion !== undefined
                         ) {
                             metadata.push(defaultProfile[0].loadedVersion);
+                            console.log(`[CHANNEL-POST:${postId}] metadata: added profile version ${defaultProfile[0].loadedVersion.substring(0, 8)}`);
                         }
                     }
                 }
+                console.log(`[CHANNEL-POST:${postId}] metadata: returning ${metadata.length} metadata hashes`);
                 return metadata;
             },
             timestamp
         );
+        console.log(`[CHANNEL-POST:${postId}] T+${Date.now() - t0}ms: linkedListInsert done, newHeadHash=${newHeadHash.substring(0, 8)}`);
 
         // processNewVersion is triggered automatically by the listener for new objects
         // registered in init()
 
         // Write the channel info with the new channel entry as head
+        console.log(`[CHANNEL-POST:${postId}] T+${Date.now() - t0}ms: BEFORE storeVersionedObject for ChannelInfo`);
         const newChannelInfo = await storeVersionedObject({
             $type$: 'ChannelInfo',
             $versionHash$: latestChannelInfo.$versionHash$,
-            id: channelId,
+            participants: participants,
+            ...(discriminator !== undefined && {discriminator}),
             owner: channelOwner,
             head: newHeadHash
         });
+        console.log(`[CHANNEL-POST:${postId}] T+${Date.now() - t0}ms: AFTER storeVersionedObject - hash=${newChannelInfo.hash.substring(0, 8)} idHash=${newChannelInfo.idHash.substring(0, 8)} status=${newChannelInfo.status}`);
 
         // Verify the cache has the correct head pointer
         const cachedInfo = this.channelInfoCache.get(channelInfoIdHash);
         if (!cachedInfo || cachedInfo.head !== newChannelInfo.obj.head) {
-            MessageBus.send('debug', `[CHANNEL] Cache verification failed - channel: ${channelId}, expected head: ${newChannelInfo.obj.head}, cached head: ${cachedInfo?.head || 'null'}`);
+            MessageBus.send('debug', `[CHANNEL] Cache verification failed - participants: ${participants.substring(0, 8)}, expected head: ${newChannelInfo.obj.head}, cached head: ${cachedInfo?.head || 'null'}`);
             // Force update the cache
             this.channelInfoCache.set(channelInfoIdHash, newChannelInfo.obj);
-            MessageBus.send('debug', `[CHANNEL] Cache forcibly updated with correct head pointer - channel: ${channelId}`);
+            MessageBus.send('debug', `[CHANNEL] Cache forcibly updated with correct head pointer - participants: ${participants.substring(0, 8)}`);
         }
 
+        console.log(`[CHANNEL-POST:${postId}] T+${Date.now() - t0}ms: END internalChannelPost`);
         return newChannelInfo;
     }
 
     /**
-     * Returns the default author if set manually or my main identity if unset.
+     * Notify sibling channels that new data is available in a related channel.
+     *
+     * USE CASE: When AI posts to AI's channel (local post), listeners watching the owner's
+     * channel won't know there's new data because the owner's channel version wasn't updated.
+     * This method explicitly emits onUpdated so UI components can refresh and merge all
+     * sibling channels.
+     *
+     * This replicates what happens during CHUM sync when receiving channel updates from peers.
+     * Should only be called for local AI and owner channel posts where sibling notification
+     * is needed.
+     *
+     * @param participants - The participants hash identifying the channel group
+     * @param discriminator - Optional discriminator for the channel group
+     * @param channelOwner - The owner of the channel that was updated
+     */
+    public async notifySiblingChannels(
+        participants: SHA256Hash<HashGroup<Person>>,
+        discriminator: string | undefined,
+        channelOwner: SHA256IdHash<Person> | undefined
+    ): Promise<void> {
+        try {
+            // Get the updated channel info from cache
+            const channelInfoIdHash = await calculateIdHashOfObj({
+                $type$: 'ChannelInfo',
+                participants,
+                ...(discriminator !== undefined && {discriminator}),
+                owner: channelOwner
+            }) as SHA256IdHash<ChannelInfo>;
+
+            const cachedChannelInfo = this.channelInfoCache.get(channelInfoIdHash);
+            if (!cachedChannelInfo || !cachedChannelInfo.head) {
+                MessageBus.send('debug', `[CHANNEL] notifySiblingChannels: no cached channel or empty head`);
+                return;
+            }
+
+            // Find all sibling channels with same participants+discriminator
+            const siblingChannels = await this.getMatchingChannelInfos({
+                participants,
+                discriminator
+            });
+
+            // If there's only one channel (the updated one), no siblings to notify
+            if (siblingChannels.length <= 1) {
+                return;
+            }
+
+            // Get the latest entry data for the notification
+            const changedElements: Array<RawChannelEntry & {isNew: boolean}> = [];
+            for await (const elem of ChannelManager.entryIterator(cachedChannelInfo)) {
+                changedElements.push({...elem, isNew: true});
+                // Only get the latest entry (the one just posted)
+                break;
+            }
+
+            if (changedElements.length === 0) {
+                return;
+            }
+
+            const creationTime = new Date(changedElements[0].creationTime);
+
+            MessageBus.send('debug', `[CHANNEL] Notifying sibling channels - participants: ${participants.substring(0, 8)}, ` +
+                `${siblingChannels.length} total channels, updated owner: ${channelOwner?.substring(0, 8) || 'null'}`);
+
+            // Emit onUpdated - listeners filtering by participants will receive this
+            // and can refresh their message views by calling retrieveAllMessages()
+            // which merges all sibling channels including this one
+            this.onUpdated.emit(
+                channelInfoIdHash,
+                participants,
+                channelOwner || null,
+                creationTime,
+                changedElements
+            );
+        } catch (error) {
+            MessageBus.send('debug', `[CHANNEL] Error notifying sibling channels: ${String(error)}`);
+            // Non-fatal - the main post succeeded, sibling notification is best-effort
+        }
+    }
+
+    /**
+     * Returns the default owner for channel operations.
+     * Uses manually set defaultOwner if available, otherwise uses main identity.
+     * Throws if no identity is available - owner is required for proper channel operation.
      */
     async calculateDefaultOwner(): Promise<SHA256IdHash<Person>> {
         if (this.defaultOwner !== undefined) {
             return this.defaultOwner;
         }
 
-        return this.leuteModel.myMainIdentity();
+        const mainId = await this.leuteModel.myMainIdentity();
+        if (!mainId) {
+            throw new Error('Cannot determine channel owner: no main identity available. Ensure LeuteModel is initialized before channel operations.');
+        }
+        return mainId;
     }
 }

@@ -368,9 +368,13 @@ async function main(): Promise<void> {
     });
 
     // Share some channel
-    const channelInfoIdHash = await models.channelManager.createChannel('TestChannel', null);
+    const myId = await models.leute.myMainIdentity();
+    const {channelInfoIdHash, participantsHash} = await models.channelManager.createChannel(
+        [myId],
+        null
+    );
     await models.channelManager.postToChannel(
-        'TestChannel',
+        participantsHash,
         {
             $type$: 'ChatMessage',
             text: `Hello from ${models.contacts[0]}`,
@@ -383,7 +387,7 @@ async function main(): Promise<void> {
         {
             id: channelInfoIdHash,
             person: models.contacts.slice(1),
-            group: [],
+            hashGroup: [],
             mode: 'add'
         }
     ]);
@@ -394,7 +398,7 @@ async function main(): Promise<void> {
     const intervalHandle = setInterval(async () => {
         console.log('#### Chat content ####');
         for await (const msg of models.channelManager.objectIteratorWithType('ChatMessage', {
-            channelInfoIdHash
+            participants: participantsHash
         })) {
             console.log(msg.data.text);
         }

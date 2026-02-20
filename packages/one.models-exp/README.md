@@ -1,4 +1,4 @@
-# models-exp
+# one.models
 
 ## Getting started
 
@@ -12,8 +12,8 @@
     -   github.com/refinio/one.core
 
 ```bash
-git clone https://github.com/refinio/models-exp
-cd models-exp
+git clone https://github.com/refinio/one.models
+cd one.models
 npm install
 ```
 

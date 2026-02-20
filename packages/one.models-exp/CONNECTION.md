@@ -204,7 +204,7 @@ if (contacts.length === 0) {
 Enable connection logging to see what's happening:
 
 ```typescript
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 const MessageBus = createMessageBus('debug');
 
 MessageBus.onLog((message) => {

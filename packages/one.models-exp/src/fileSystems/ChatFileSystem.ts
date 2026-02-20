@@ -4,14 +4,15 @@ import type TopicModel from '../models/Chat/TopicModel.js';
 import BlobCollectionModel from '../models/BlobCollectionModel.js';
 import type {EasyDirectoryContent, EasyDirectoryEntry} from './utils/EasyFileSystem.js';
 import EasyFileSystem from './utils/EasyFileSystem.js';
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {OneObjectTypes} from '@refinio/one.core-exp/lib/recipes.js';
-import type {ChatMessage} from '../recipes/ChatRecipes.js';
+import type {ChatMessage, Topic} from '../recipes/ChatRecipes.js';
 import type {ObjectData} from '../models/ChannelManager.js';
 import {readUTF8TextFile} from '@refinio/one.core-exp/lib/system/storage-base.js';
 import {getAllEntries} from '@refinio/one.core-exp/lib/reverse-map-query.js';
 import type Notifications from '../models/Notifications.js';
 import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
 
 const emojiNumberMap = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟', '*️⃣'];
 
@@ -59,7 +60,7 @@ export default class ChatFileSystem extends EasyFileSystem {
     }
 
     /**
-     * Returns all one<->one chats as directory structure.
+     * Returns all one-to-one chats as directory structure.
      */
     private async createOneToOneChatsFolder(): Promise<EasyDirectoryContent> {
         const dir = new Map<string, EasyDirectoryEntry>();
@@ -67,21 +68,23 @@ export default class ChatFileSystem extends EasyFileSystem {
         const topics = await this.topicModel.topics.all();
 
         for (const topic of topics) {
-            if (!this.topicModel.isOneToOneChat(topic.id)) {
+            if (!await this.topicModel.isOneToOneChatAsync(topic)) {
                 continue;
             }
 
             const [meHash, otherHash] = await this.topicModel.getOneToOneChatParticipantsMeFirst(
-                topic.id
+                topic
             );
 
             const myName = await this.leuteModel.getDefaultProfileDisplayName(meHash);
             const otherName = await this.leuteModel.getDefaultProfileDisplayName(otherHash);
 
-            const notificationCount = this.notifications.getNotificationCountForTopic(topic.id);
+            // Use idHash string as notification key
+            const topicIdHash = await calculateIdHashOfObj(topic);
+            const notificationCount = this.notifications.getNotificationCountForTopic(topicIdHash as string);
             const notificationCountEmoji = ChatFileSystem.countToEmoji(notificationCount);
-            const chatString = `${myName}<->${otherName}`; // This way duplicates may happen
-            const chatStringWithNotification = `${notificationCountEmoji} ${myName}<->${otherName}`; // This way duplicates may happen
+            const chatString = `${myName} - ${otherName}`;
+            const chatStringWithNotification = `${notificationCountEmoji} ${myName} - ${otherName}`;
 
             if (dir.has(chatString)) {
                 continue;
@@ -89,7 +92,7 @@ export default class ChatFileSystem extends EasyFileSystem {
 
             dir.set(chatString, {
                 type: 'directory',
-                content: this.createTopicRoomFolder.bind(this, topic.id)
+                content: this.createTopicRoomFolderFromTopic.bind(this, topic)
             });
 
             if (notificationCount > 0) {
@@ -112,15 +115,19 @@ export default class ChatFileSystem extends EasyFileSystem {
         const topics = await this.topicModel.topics.all();
 
         for (const topic of topics) {
-            dir.set(topic.id, {
+            // Use displayName or originalName for directory name
+            const topicName = topic.displayName ?? topic.originalName ?? '<unnamed>';
+            const topicIdHash = await calculateIdHashOfObj(topic);
+
+            dir.set(topicName, {
                 type: 'directory',
-                content: this.createTopicRoomFolder.bind(this, topic.id)
+                content: this.createTopicRoomFolderFromTopic.bind(this, topic)
             });
 
-            const notificationCount = this.notifications.getNotificationCountForTopic(topic.id);
+            const notificationCount = this.notifications.getNotificationCountForTopic(topicIdHash as string);
             if (notificationCount > 0) {
                 const notificationCountEmoji = ChatFileSystem.countToEmoji(notificationCount);
-                dir.set(`${notificationCountEmoji} ${topic.id}`, {
+                dir.set(`${notificationCountEmoji} ${topicName}`, {
                     type: 'regularFile',
                     content: ''
                 });
@@ -139,26 +146,22 @@ export default class ChatFileSystem extends EasyFileSystem {
      * There are two special folders: 'images' and 'attachments' that have all images and
      * attachments in them.
      *
-     * Note: This implementation is not very good. I don't have the right mindset and calmness
-     * to clean this up right now and it will change anyway soon I guess, so let's keep it like
-     * that.
-     *
-     * @param topicId
+     * @param topic - The Topic object
      */
-    private async createTopicRoomFolder(topicId: string): Promise<EasyDirectoryContent> {
+    private async createTopicRoomFolderFromTopic(topic: Topic): Promise<EasyDirectoryContent> {
         const rootDir = new Map<string, EasyDirectoryEntry>();
-        // const attachmentsDir = new Map<string, EasyDirectoryEntry>();
-        // const imagesDir = new Map<string, EasyDirectoryEntry>();
+        const topicIdHash = await calculateIdHashOfObj(topic) as SHA256IdHash<Topic>;
+
         rootDir.set('_attachments', {
             type: 'directory',
-            content: this.createAttachmentsFolder.bind(this, topicId, false)
+            content: this.createAttachmentsFolderFromTopic.bind(this, topic, false)
         });
         rootDir.set('_images', {
             type: 'directory',
-            content: this.createAttachmentsFolder.bind(this, topicId, true)
+            content: this.createAttachmentsFolderFromTopic.bind(this, topic, true)
         });
 
-        const room = await this.topicModel.enterTopicRoom(topicId);
+        const room = await this.topicModel.enterTopicRoom(topicIdHash);
         const messages = await room.retrieveAllMessages();
         const messagesWithAuthorName = await this.addAuthorToChatMessages(messages);
 
@@ -172,27 +175,15 @@ export default class ChatFileSystem extends EasyFileSystem {
             rootDir.set(messageDirName, await this.createChatMessageFolder(message));
         }
 
-        /*if (this.notifications.getNotificationCountForTopic(topicId) > 0) {
-            rootDir.set('Desktop.ini', {
-                type: 'regularFile',
-                content:
-                    '[.ShellClassInfo]\n' +
-                    'IconResource=C:\\WINDOWS\\System32\\SHELL32.dll,45\n' +
-                    '[ViewState]\n' +
-                    'Mode=\n' +
-                    'Vid=\n' +
-                    'FolderType=Generic'
-            });
-        }*/
-
         return rootDir;
     }
 
-    private async createAttachmentsFolder(
-        topicId: string,
+    private async createAttachmentsFolderFromTopic(
+        topic: Topic,
         imagesOnly: boolean
     ): Promise<EasyDirectoryContent> {
-        const room = await this.topicModel.enterTopicRoom(topicId);
+        const topicIdHash = await calculateIdHashOfObj(topic) as SHA256IdHash<Topic>;
+        const room = await this.topicModel.enterTopicRoom(topicIdHash);
         const messages = await room.retrieveAllMessages();
         //const messagesWithAuthorName = await this.addAuthorToChatMessages(messages);
         const messagesWithAttachments = await Promise.all(

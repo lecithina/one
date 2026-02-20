@@ -182,12 +182,11 @@ export class FilerConnector {
         }
 
         if (mimeType !== undefined) {
-            await this.channelManager.postToChannel(DocumentModel.channelId, {
-                $type$: 'DocumentInfo_1_1_0',
-                mimeType: mimeType as string,
-                documentName: data.fileName,
-                document: data.fileHash
-            });
+            await this.documentModel.addDocumentByHash(
+                data.fileHash,
+                mimeType as string,
+                data.fileName
+            );
         }
     }
 }

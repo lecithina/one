@@ -3,12 +3,13 @@ import {storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversio
 import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
 import type {Demand, Supply} from '../../recipes/MatchingRecipes.js';
 import type ChannelManager from '../ChannelManager.js';
+import type LeuteModel from '../Leute/LeuteModel.js';
 import ClientMatchingModel from './ClientMatchingModel.js';
 import MatchingModel from './MatchingModel.js';
 
 export default class ServerUserModel extends ClientMatchingModel {
-    constructor(channelManager: ChannelManager) {
-        super(channelManager);
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
+        super(channelManager, leuteModel);
     }
 
     /**
@@ -75,7 +76,7 @@ export default class ServerUserModel extends ClientMatchingModel {
                 this.addNewValueToSupplyMap(newSupply.obj);
                 await this.memoriseLatestVersionOfSupplyMap();
 
-                await this.channelManager.postToChannel(MatchingModel.channelId, newSupply.obj);
+                await this.channelManager.postToChannel(this.participantsHash!, newSupply.obj);
             }
         });
     }
@@ -117,7 +118,7 @@ export default class ServerUserModel extends ClientMatchingModel {
                 this.addNewValueToDemandMap(newDemand.obj);
                 await this.memoriseLatestVersionOfSupplyMap();
 
-                await this.channelManager.postToChannel(MatchingModel.channelId, newDemand.obj);
+                await this.channelManager.postToChannel(this.participantsHash!, newDemand.obj);
             }
         });
     }

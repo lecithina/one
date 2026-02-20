@@ -6,6 +6,8 @@ import EasyFileSystem from './utils/EasyFileSystem.js';
 import type {Topic} from '../recipes/ChatRecipes.js';
 import type ChannelManager from '../models/ChannelManager.js';
 import type TopicModel from '../models/Chat/TopicModel.js';
+import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 
 /**
  * This file systems provides debugging information about connections, channels identities,
@@ -69,7 +71,8 @@ export default class DebugFileSystem extends EasyFileSystem {
         const topics: Array<Topic & {messages?: string[]}> = await this.topicModel.topics.all();
         await Promise.all(
             topics.map(async topic => {
-                const room = await this.topicModel.enterTopicRoom(topic.id);
+                const topicIdHash = await calculateIdHashOfObj(topic) as SHA256IdHash<Topic>;
+                const room = await this.topicModel.enterTopicRoom(topicIdHash);
                 const msgs = await room.retrieveAllMessages();
                 topic.messages = await Promise.all(
                     msgs.map(async msg => {

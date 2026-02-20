@@ -6,6 +6,7 @@ import IncomingConnectionManager from './IncomingConnectionManager.js';
 import type {LocalPublicKey} from './ConnectionRoutesGroupMap.js';
 import ConnectionRoutesGroupMap, {castToLocalPublicKey} from './ConnectionRoutesGroupMap.js';
 import OutgoingWebsocketRoute from './routes/OutgoingWebsocketRoute.js';
+import OutgoingQuicVCRoute, {type QuicVCConnectFn} from './routes/OutgoingQuicVCRoute.js';
 import IncomingWebsocketRouteDirect from './routes/IncomingWebsocketRouteDirect.js';
 import IncomingWebsocketRouteCommServer from './routes/IncomingWebsocketRouteCommServer.js';
 import type Connection from '../Connection/Connection.js';
@@ -43,8 +44,9 @@ export default class ConnectionRouteManager {
     private readonly connectionRoutesGroupMap = new ConnectionRoutesGroupMap();
     private readonly catchAllRoutes = new Map<LocalPublicKey, CatchAllRoutes>();
 
-    private readonly incomingConnectionManager = new IncomingConnectionManager();
+    private readonly incomingConnectionManager: IncomingConnectionManager;
     private readonly reconnectDelayOnClose: number;
+    private quicVCConnectFn: QuicVCConnectFn | null = null;
 
     /**
      *  Event is emitted when the state of the connector changes. The event contains the value of the online state.
@@ -78,21 +80,32 @@ export default class ConnectionRouteManager {
     /**
      * @param reconnectDelayOnClose - Real reconnect delay is randomized in the
      * intrval [reconnectDelay, reconnectInterval * 2]
+     * @param incomingConnectionManager - Optional shared IncomingConnectionManager. If not provided,
+     * a new one will be created. Sharing allows pre-warming spare connections across components.
      */
-    constructor(reconnectDelayOnClose: number = 5000) {
+    constructor(reconnectDelayOnClose: number = 5000, incomingConnectionManager?: IncomingConnectionManager) {
         this.reconnectDelayOnClose = reconnectDelayOnClose;
+        this.incomingConnectionManager = incomingConnectionManager ?? new IncomingConnectionManager();
         this.incomingConnectionManager.onConnection(
             (
                 conn: Connection,
                 localPublicKey: PublicKey,
                 remotePublicKey: PublicKey,
-                connectionRouteId: string
+                connectionRouteId: string,
+                groupName: string
             ) => {
+                // Skip pairing connections - PairingManager handles those directly
+                if (groupName === 'pairing') {
+                    return;
+                }
+                // Pass groupName and mark as not initiated locally (incoming connection)
                 this.acceptConnection(
                     conn,
                     localPublicKey,
                     remotePublicKey,
-                    connectionRouteId
+                    connectionRouteId,
+                    groupName,
+                    false // initiatedLocally = false for incoming connections
                 ).catch(console.error);
             }
         );
@@ -152,6 +165,114 @@ export default class ConnectionRouteManager {
         const route = new OutgoingWebsocketRoute(
             url,
             cryptoApi,
+            (
+                conn: Connection,
+                localPublicKeyInner: PublicKey,
+                remotePublicKeyInner: PublicKey,
+                connectionRouteId: string
+            ) => {
+                this.acceptConnection(
+                    conn,
+                    localPublicKeyInner,
+                    remotePublicKeyInner,
+                    connectionRouteId,
+                    connectionRoutesGroupName
+                ).catch(console.error);
+            }
+        );
+
+        if (!connectionGroup.knownRoutes.some(r => r.route.id === route.id)) {
+            connectionGroup.knownRoutes.push({
+                route,
+                disabled: true
+            });
+
+            return {isNew: true, id: route.id};
+        }
+
+        return {isNew: false, id: route.id};
+    }
+
+    // ######## QuicVC routes ########
+
+    /**
+     * Set the QuicVC connection factory function.
+     * Called by platform code to enable QuicVC routes.
+     *
+     * @param fn - The function that creates QuicVC connections
+     */
+    setQuicVCConnectFn(fn: QuicVCConnectFn): void {
+        this.quicVCConnectFn = fn;
+    }
+
+    /**
+     * Check if a QuicVC route already exists.
+     *
+     * @param url - QuicVC URL in format quicvc://address:port
+     * @param localPublicKey - Local public encryption key
+     * @param remotePublicKey - Remote public encryption key
+     * @param connectionRoutesGroupName - Connection routes group name (e.g., 'chum')
+     * @returns true if route exists
+     */
+    isOutgoingQuicVCRouteExisting(
+        url: string,
+        localPublicKey: PublicKey,
+        remotePublicKey: PublicKey,
+        connectionRoutesGroupName: string
+    ): boolean {
+        const connectionGroup = this.connectionRoutesGroupMap.getGroup(
+            localPublicKey,
+            remotePublicKey,
+            connectionRoutesGroupName
+        );
+
+        if (connectionGroup === undefined) {
+            return false;
+        }
+
+        return connectionGroup.knownRoutes.some(
+            r => r.route.id === OutgoingQuicVCRoute.calculateId(url)
+        );
+    }
+
+    /**
+     * Add an outgoing QuicVC route for local network connections.
+     *
+     * @param cryptoApi - Symmetric crypto API with keys for this connection
+     * @param url - QuicVC URL in format quicvc://address:port
+     * @param connectionRoutesGroupName - Connection routes group name (e.g., 'chum')
+     * @returns Route info with isNew flag
+     * @throws Error if QuicVC connect function not set
+     */
+    addOutgoingQuicVCRoute(
+        cryptoApi: SymmetricCryptoApiWithKeys,
+        url: string,
+        connectionRoutesGroupName: string
+    ): {isNew: boolean; id: string} {
+        if (!this.quicVCConnectFn) {
+            throw new Error('QuicVC connect function not set - call setQuicVCConnectFn first');
+        }
+
+        MessageBus.send(
+            'log',
+            `addOutgoingQuicVCRoute(${uint8arrayToHexString(
+                cryptoApi.localPublicKey
+            )}, ${uint8arrayToHexString(
+                cryptoApi.remotePublicKey
+            )}, ${url}, ${connectionRoutesGroupName})`
+        );
+
+        const connectionGroup = this.connectionRoutesGroupMap.createGroupIfNotExist(
+            cryptoApi.localPublicKey,
+            cryptoApi.remotePublicKey,
+            connectionRoutesGroupName,
+            false
+        );
+
+        const route = new OutgoingQuicVCRoute(
+            url,
+            cryptoApi,
+            this.quicVCConnectFn,
             (
                 conn: Connection,
                 localPublicKeyInner: PublicKey,
@@ -925,7 +1046,8 @@ export default class ConnectionRouteManager {
         localPublicKey: PublicKey,
         remotePublicKey: PublicKey,
         connectionRouteId: string,
-        connectionRoutesGroupName?: string
+        connectionRoutesGroupName?: string,
+        initiatedLocally?: boolean
     ) {
         try {
             conn.log(
@@ -935,15 +1057,19 @@ export default class ConnectionRouteManager {
                 )}, ${connectionRoutesGroupName}, ${connectionRouteId})`
             );
 
-            const initiatedLocally = connectionRoutesGroupName !== undefined;
+            // Determine if locally initiated: explicit flag, or infer from groupName presence
+            if (initiatedLocally === undefined) {
+                initiatedLocally = connectionRoutesGroupName !== undefined;
+            }
 
-            MessageBus.send('log', `${conn.id}: acceptConnection: exchangeConnectionGroupName`);
-
-            // Exchange connection group name (initiator selects the group)
-            connectionRoutesGroupName = await exchangeConnectionGroupName(
-                conn,
-                connectionRoutesGroupName
-            );
+            // Exchange group name only if not already done (incoming connections have it from event)
+            if (connectionRoutesGroupName === undefined || initiatedLocally) {
+                MessageBus.send('log', `${conn.id}: acceptConnection: exchangeConnectionGroupName`);
+                connectionRoutesGroupName = await exchangeConnectionGroupName(
+                    conn,
+                    connectionRoutesGroupName
+                );
+            }
 
             // Step 1: Check if we know this peer
             let connectionGroup = this.connectionRoutesGroupMap.getGroup(

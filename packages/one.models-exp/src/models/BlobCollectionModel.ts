@@ -5,8 +5,8 @@ import type {
 import type ChannelManager from './ChannelManager.js';
 import {Model} from './Model.js';
 
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256IdHash, SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {
     getObject,
@@ -17,6 +17,7 @@ import {readBlobAsArrayBuffer} from '@refinio/one.core-exp/lib/storage-blob.js';
 import {OEvent} from '../misc/OEvent.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 import type {RawChannelEntry} from './ChannelManager.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 export interface BlobDescriptor {
     data: ArrayBuffer;
@@ -44,9 +45,10 @@ export interface BlobCollection {
  * Loading: call getCollection(name)[0]
  */
 export default class BlobCollectionModel extends Model {
-    private channelManager: ChannelManager;
+    private readonly channelManager: ChannelManager;
+    private readonly leuteModel: LeuteModel;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
     private channelOwner: SHA256IdHash<Person> | undefined;
-    public static readonly channelId = 'blobCollections';
     private disconnect: (() => void) | undefined;
 
     // @Override base class event
@@ -54,10 +56,11 @@ export default class BlobCollectionModel extends Model {
         (timeOfEarliestChange: Date) => void
     >();
 
-    constructor(channelManager: ChannelManager) {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
 
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
     }
 
     /**
@@ -74,7 +77,9 @@ export default class BlobCollectionModel extends Model {
     async init() {
         this.state.assertCurrentState('Uninitialised');
 
-        await this.channelManager.createChannel(BlobCollectionModel.channelId);
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
         this.disconnect = this.channelManager.onUpdated(this.handleOnUpdated.bind(this));
 
         this.state.triggerEvent('init');
@@ -97,7 +102,7 @@ export default class BlobCollectionModel extends Model {
 
         const blobCollection = await BlobCollectionModel.createBlobCollection(files, name);
 
-        await this.channelManager.postToChannel(BlobCollectionModel.channelId, blobCollection.obj);
+        await this.channelManager.postToChannel(this.participantsHash!, blobCollection.obj);
     }
 
     private static async createBlobCollection(
@@ -140,7 +145,7 @@ export default class BlobCollectionModel extends Model {
 
         const collections = await this.channelManager.getObjectsWithType('BlobCollection', {
             owner: this.channelOwner,
-            channelId: BlobCollectionModel.channelId
+            participants: this.participantsHash
         });
         const collection = collections.find(objectData => objectData.data.name === name);
         if (collection) {
@@ -154,7 +159,7 @@ export default class BlobCollectionModel extends Model {
         this.state.assertCurrentState('Initialised');
 
         const collection = await this.channelManager.getObjectsWithType('BlobCollection', {
-            channelId: BlobCollectionModel.channelId,
+            participants: this.participantsHash,
             count: 1,
             owner: this.channelOwner
         });
@@ -168,19 +173,19 @@ export default class BlobCollectionModel extends Model {
     /**
      * Handler function for the 'updated' event
      * @param _channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param _channelOwner
      * @param timeOfEarliestChange
      * @param _data
      */
     private async handleOnUpdated(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
-        if (channelId === BlobCollectionModel.channelId) {
+        if (channelParticipants === this.participantsHash) {
             this.onUpdated.emit(timeOfEarliestChange);
         }
     }

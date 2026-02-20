@@ -31,12 +31,18 @@ export type ConnectionInfo = {
     };
 };
 
+export type ConnectToInstanceOptions = {
+    /** Skip comparison of local keys (use when user confirms key change override) */
+    skipLocalKeyCompare?: boolean;
+};
+
 export async function connectToInstance(
     url: string,
     remotePublicEncryptionKey: PublicKey,
     leuteModel: LeuteModel,
     connectionGroupName: string,
-    myPersonId?: SHA256IdHash<Person>
+    myPersonId?: SHA256IdHash<Person>,
+    options?: ConnectToInstanceOptions
 ): Promise<ConnectionInfo> {
     if (myPersonId === undefined) {
         myPersonId = await leuteModel.myMainIdentity();
@@ -77,7 +83,14 @@ export async function connectToInstance(
 
     MessageBus.send('log', `${conn.id}: connectUsingInvitation: verifyAndExchangePersonId`);
 
-    const personInfo = await verifyAndExchangePersonId(leuteModel, conn, myPersonId, true);
+    const personInfo = await verifyAndExchangePersonId(
+        leuteModel,
+        conn,
+        myPersonId,
+        true,
+        undefined,
+        options?.skipLocalKeyCompare
+    );
 
     MessageBus.send('log', `${conn.id}: connectUsingInvitation: exchangeInstanceIdObjects`);
 
@@ -90,7 +103,8 @@ export async function connectToInstanceWithOneInstanceEndpoint(
     oneInstanceEndpoint: OneInstanceEndpoint,
     leuteModel: LeuteModel,
     connectionGroupName: string,
-    myPersonId?: SHA256IdHash<Person>
+    myPersonId?: SHA256IdHash<Person>,
+    options?: ConnectToInstanceOptions
 ): Promise<ConnectionInfo> {
     if (oneInstanceEndpoint.url === undefined) {
         throw new Error('Url of one instance endpoint is undefined!');
@@ -101,6 +115,7 @@ export async function connectToInstanceWithOneInstanceEndpoint(
         (await getPublicKeys(oneInstanceEndpoint.instanceKeys)).publicEncryptionKey,
         leuteModel,
         connectionGroupName,
-        myPersonId
+        myPersonId,
+        options
     );
 }

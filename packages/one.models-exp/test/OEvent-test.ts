@@ -4,21 +4,14 @@ import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.
 import {wait} from '@refinio/one.core-exp/lib/util/promise.js';
 
 import {EventTypes, OEvent} from '../lib/misc/OEvent.js';
-import TestModel from './utils/TestModel.js';
 import * as StorageTestInit from './_helpers.js';
-
-let testModel: TestModel;
 
 describe('OEvent test', () => {
     before(async () => {
         await StorageTestInit.init();
-        const model = new TestModel('ws://localhost:8000');
-        await model.init(undefined);
-        testModel = model;
     });
 
     after(async () => {
-        await testModel.shutdown();
         await closeAndDeleteCurrentInstance();
     });
 

@@ -3,10 +3,11 @@ import {Model} from './Model.js';
 
 import type ChannelManager from './ChannelManager.js';
 import type {ObjectData, QueryOptions, RawChannelEntry} from './ChannelManager.js';
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 import type {HeartEvent} from '../recipes/HeartEventRecipes.js';
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import {OEvent} from '../misc/OEvent.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 /**
  * This model implements the possibility of adding or retrieving HeartEvents that occurred on the Apple watch.
@@ -15,6 +16,8 @@ import {OEvent} from '../misc/OEvent.js';
  */
 export default class HeartEventModel extends Model {
     private readonly channelManager: ChannelManager;
+    private readonly leuteModel: LeuteModel;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
     public static readonly channelId = 'heartEvent';
 
     /**
@@ -30,11 +33,13 @@ export default class HeartEventModel extends Model {
 
     /**
      * @param channelManager - The channel manager instance
+     * @param leuteModel - The leute model instance
      */
-    constructor(channelManager: ChannelManager) {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
 
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
     }
 
     /**
@@ -43,7 +48,9 @@ export default class HeartEventModel extends Model {
     public async init(): Promise<void> {
         this.state.assertCurrentState('Uninitialised');
 
-        await this.channelManager.createChannel(HeartEventModel.channelId);
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
         this.disconnect = this.channelManager.onUpdated(this.handleOnUpdated.bind(this));
 
         this.state.triggerEvent('init');
@@ -68,7 +75,7 @@ export default class HeartEventModel extends Model {
     public async addHeartEvent(heartEvent: HeartEvent): Promise<void> {
         this.state.assertCurrentState('Initialised');
 
-        await this.channelManager.postToChannel(HeartEventModel.channelId, heartEvent);
+        await this.channelManager.postToChannel(this.participantsHash!, heartEvent);
     }
 
     /**
@@ -78,7 +85,7 @@ export default class HeartEventModel extends Model {
         this.state.assertCurrentState('Initialised');
 
         return await this.channelManager.getObjectsWithType('HeartEvent', {
-            channelId: HeartEventModel.channelId
+            participants: this.participantsHash
         });
     }
 
@@ -93,7 +100,7 @@ export default class HeartEventModel extends Model {
 
         for await (const entry of this.channelManager.objectIteratorWithType('HeartEvent', {
             ...queryOptions,
-            channelId: HeartEventModel.channelId
+            participants: this.participantsHash
         })) {
             yield entry;
         }
@@ -102,19 +109,19 @@ export default class HeartEventModel extends Model {
     /**
      *  Handler function for the 'updated' event
      * @param channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param channelOwner
      * @param timeOfEarliestChange
      * @param data
      */
     private async handleOnUpdated(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
-        if (channelId === HeartEventModel.channelId) {
+        if (channelParticipants === this.participantsHash) {
             this.onUpdated.emit(timeOfEarliestChange);
         }
     }

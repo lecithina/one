@@ -313,7 +313,7 @@ export default class IoMRequestManager {
             {
                 object: requestCertificateSignature.hash,
                 person: [request.mainId, request.alternateId],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);

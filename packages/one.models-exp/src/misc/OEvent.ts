@@ -171,24 +171,20 @@ export class OEvent<T extends (...arg: any) => any> extends Functor<
             throw new Error('There already is a listener for this event.');
         }
 
-        OEvent.executeAndIgnoreListeners(this.onListenListeners);
-
         if (this.debugEnabled) {
             const listenerStr = listener.toString().substring(0, 100);
             MessageBus.send('debug', `[EVENT_DEBUG] Listener added to ${this.eventName}, new count: ${this.listeners.size + 1}, listener: ${listenerStr}${listenerStr.length === 100 ? '...' : ''}`);
         }
 
         this.listeners.add(listener);
-        if (this.listeners.size === 1) {
-            OEvent.executeAndIgnoreListeners(this.onListenListeners);
-        }
+        OEvent.executeAndIgnoreListeners(this.onListenListeners);
 
         return () => {
             const removed = this.listeners.delete(listener);
             if (removed && this.debugEnabled) {
                 MessageBus.send('debug', `[EVENT_DEBUG] Listener removed from ${this.eventName}, remaining: ${this.listeners.size}`);
             }
-            if (this.listeners.size === 0) {
+            if (removed) {
                 OEvent.executeAndIgnoreListeners(this.onStopListenListeners);
             }
         };

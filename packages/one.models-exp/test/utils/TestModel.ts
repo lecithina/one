@@ -55,8 +55,8 @@ export default class TestModel {
         this.accessModel = new AccessModel();
         this.leuteModel = new LeuteModel(commServerUrl, true);
         this.channelManager = new ChannelManager(this.leuteModel);
-        this.ecgModel = new ECGModel(this.channelManager);
-        this.bodyTemperature = new BodyTemperatureModel(this.channelManager);
+        this.ecgModel = new ECGModel(this.channelManager, this.leuteModel);
+        this.bodyTemperature = new BodyTemperatureModel(this.channelManager, this.leuteModel);
     }
 
     async init(

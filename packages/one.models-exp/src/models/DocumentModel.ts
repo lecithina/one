@@ -1,16 +1,16 @@
 import {readBlobAsArrayBuffer, storeArrayBufferAsBlob} from '@refinio/one.core-exp/lib/storage-blob.js';
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256IdHash, SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 import type ChannelManager from './ChannelManager.js';
 import type {ObjectData, QueryOptions, RawChannelEntry} from './ChannelManager.js';
 import {Model} from './Model.js';
 
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {BLOB, Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 import {AcceptedMimeType} from '../recipes/DocumentRecipes/DocumentRecipes_1_1_0.js';
 import type {DocumentInfo_1_1_0} from '../recipes/DocumentRecipes/DocumentRecipes_1_1_0.js';
 import type {DocumentInfo as DocumentInfo_1_0_0} from '../recipes/DocumentRecipes/DocumentRecipes_1_0_0.js';
 import {OEvent} from '../misc/OEvent.js';
+import type LeuteModel from './Leute/LeuteModel.js';
 
 export type DocumentInfo = DocumentInfo_1_1_0;
 
@@ -22,6 +22,8 @@ export default class DocumentModel extends Model {
     channelManager: ChannelManager;
     public static readonly channelId = 'document';
     private disconnect: (() => void) | undefined;
+    private readonly leuteModel: LeuteModel;
+    private participantsHash: SHA256Hash<HashGroup<Person>> | undefined;
 
     // @Override base class event
     public onUpdated: OEvent<(timeOfEarliestChange: Date) => void> = new OEvent<
@@ -32,10 +34,12 @@ export default class DocumentModel extends Model {
      * Construct a new instance
      *
      * @param channelManager - The channel manager instance
+     * @param leuteModel - The leute model instance
      */
-    constructor(channelManager: ChannelManager) {
+    constructor(channelManager: ChannelManager, leuteModel: LeuteModel) {
         super();
         this.channelManager = channelManager;
+        this.leuteModel = leuteModel;
     }
 
     /**
@@ -55,7 +59,10 @@ export default class DocumentModel extends Model {
         this.state.assertCurrentState('Uninitialised');
 
         this.disconnect = this.channelManager.onUpdated(this.handleOnUpdated.bind(this));
-        await this.channelManager.createChannel(DocumentModel.channelId);
+
+        const myId = await this.leuteModel.myMainIdentity();
+        const {participantsHash} = await this.channelManager.createChannel([myId]);
+        this.participantsHash = participantsHash;
 
         this.state.triggerEvent('init');
     }
@@ -78,26 +85,52 @@ export default class DocumentModel extends Model {
      * @param document - The document.
      * @param mimeType
      * @param documentName
-     * @param channelId - The default is DocumentModel.channelId
      * @param channelOwner
      */
     async addDocument(
         document: ArrayBuffer,
         mimeType: DocumentInfo['mimeType'],
         documentName: DocumentInfo['documentName'],
-        channelId: string = DocumentModel.channelId,
         channelOwner?: SHA256IdHash<Person> | null | undefined
     ): Promise<void> {
         this.state.assertCurrentState('Initialised');
 
         const oneDocument = await storeArrayBufferAsBlob(document);
         await this.channelManager.postToChannel(
-            channelId,
+            this.participantsHash!,
             {
                 $type$: 'DocumentInfo_1_1_0',
                 mimeType: mimeType,
                 documentName: documentName,
                 document: oneDocument.hash
+            },
+            channelOwner
+        );
+    }
+
+    /**
+     * Create a new reference to a document using an existing BLOB hash.
+     *
+     * @param documentHash - The existing BLOB hash.
+     * @param mimeType
+     * @param documentName
+     * @param channelOwner
+     */
+    async addDocumentByHash(
+        documentHash: SHA256Hash<BLOB>,
+        mimeType: DocumentInfo['mimeType'],
+        documentName: DocumentInfo['documentName'],
+        channelOwner?: SHA256IdHash<Person> | null | undefined
+    ): Promise<void> {
+        this.state.assertCurrentState('Initialised');
+
+        await this.channelManager.postToChannel(
+            this.participantsHash!,
+            {
+                $type$: 'DocumentInfo_1_1_0',
+                mimeType: mimeType,
+                documentName: documentName,
+                document: documentHash
             },
             channelOwner
         );
@@ -113,7 +146,7 @@ export default class DocumentModel extends Model {
 
         const documentsData = (await this.channelManager.getObjects({
             types: ['DocumentInfo_1_1_0', 'DocumentInfo'],
-            channelId: DocumentModel.channelId
+            participants: this.participantsHash
         })) as ObjectData<DocumentInfo_1_1_0 | DocumentInfo_1_0_0>[];
 
         return documentsData.map(
@@ -146,7 +179,7 @@ export default class DocumentModel extends Model {
 
         for await (const document of this.channelManager.objectIteratorWithType('DocumentInfo', {
             ...queryOptions,
-            channelId: DocumentModel.channelId
+            participants: this.participantsHash
         })) {
             yield {
                 ...document,
@@ -164,7 +197,7 @@ export default class DocumentModel extends Model {
         }
         yield* this.channelManager.objectIteratorWithType('DocumentInfo_1_1_0', {
             ...queryOptions,
-            channelId: DocumentModel.channelId
+            participants: this.participantsHash
         });
     }
 
@@ -180,7 +213,7 @@ export default class DocumentModel extends Model {
         const documentsData = await this.channelManager.getObjects({
             id: id,
             types: ['DocumentInfo_1_1_0', 'DocumentInfo'],
-            channelId: DocumentModel.channelId
+            participants: this.participantsHash
         });
 
         /** if the list is empty, the object reference does not exist - getObjectWithTypeById behaviour **/
@@ -220,19 +253,19 @@ export default class DocumentModel extends Model {
     /**
      *  Handler function for the 'updated' event
      * @param channelInfoIdHash
-     * @param channelId
+     * @param channelParticipants
      * @param channelOwner
      * @param timeOfEarliestChange
      * @param data
      */
     private async handleOnUpdated(
         _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
-        channelId: string,
+        channelParticipants: SHA256Hash<HashGroup<Person>>,
         _channelOwner: SHA256IdHash<Person> | null,
         timeOfEarliestChange: Date,
-        _data: RawChannelEntry[]
+        _data: Array<RawChannelEntry & {isNew: boolean}>
     ): Promise<void> {
-        if (channelId === DocumentModel.channelId) {
+        if (channelParticipants === this.participantsHash) {
             this.onUpdated.emit(timeOfEarliestChange);
         }
     }

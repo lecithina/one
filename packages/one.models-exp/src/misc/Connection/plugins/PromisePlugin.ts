@@ -5,8 +5,9 @@ import BlockingQueue from '../../BlockingQueue.js';
 export default class PromisePlugin extends ConnectionPlugin {
     private dataQueue: BlockingQueue<ConnectionIncomingEvent>;
     private isOpen = false;
+    private queueingEnabled = true;
 
-    constructor(maxDataQueueSize = 10, defaultReadTimeout = Number.POSITIVE_INFINITY) {
+    constructor(maxDataQueueSize = 1000, defaultReadTimeout = Number.POSITIVE_INFINITY) {
         super('promise');
         this.dataQueue = new BlockingQueue<ConnectionIncomingEvent>(
             maxDataQueueSize,
@@ -18,8 +19,9 @@ export default class PromisePlugin extends ConnectionPlugin {
     public transformIncomingEvent(event: ConnectionIncomingEvent): ConnectionIncomingEvent | null {
         if (event.type === 'opened') {
             this.isOpen = true;
-        } else {
-            console.log(`[PromisePlugin] Received event: type=${event.type}, data=${event.type === 'message' ? (typeof event.data === 'string' ? event.data : `<${typeof event.data}>`) : 'N/A'}`);
+        } else if (this.queueingEnabled) {
+            // Queue messages during handshake - they may arrive before waitForMessage() is called
+            // Queueing is disabled during CHUM sync which uses its own message handling
             this.dataQueue.add(event);
         }
         return event;
@@ -31,6 +33,15 @@ export default class PromisePlugin extends ConnectionPlugin {
 
     public cleanup(reason?: string) {
         this.dataQueue.cancelPendingPromises(new Error(reason));
+    }
+
+    /**
+     * Disable message queueing and clear the queue. Call this when switching to a different
+     * message handling mechanism (e.g., CHUM sync) that doesn't use waitForMessage().
+     */
+    public disableQueueing(): void {
+        this.queueingEnabled = false;
+        this.dataQueue.clear();
     }
 
     // ######## Receiving messages ########
@@ -141,14 +152,11 @@ export default class PromisePlugin extends ConnectionPlugin {
      *          2) the connection was closed
      */
     public async waitForMessage(timeout?: number): Promise<Uint8Array | string> {
-        console.log(`[PromisePlugin] waitForMessage() called, isOpen=${this.isOpen}, queue size=${(this.dataQueue as any).queue?.length || 'unknown'}`);
         if (!this.isOpen) {
             throw new Error('The connection is not open, yet.');
         }
 
-        console.log(`[PromisePlugin] Waiting for event from queue...`);
         const event = await this.dataQueue.remove(timeout);
-        console.log(`[PromisePlugin] Received event from queue: type=${event.type}, data=${event.type === 'message' ? (typeof event.data === 'string' ? event.data : `<${typeof event.data}>`) : 'N/A'}`);
         while (event.type !== 'message') {
             if (event.type === 'closed') {
                 this.isOpen = false;
@@ -156,7 +164,6 @@ export default class PromisePlugin extends ConnectionPlugin {
             }
         }
 
-        console.log(`[PromisePlugin] Returning message data: ${typeof event.data === 'string' ? event.data : `<${typeof event.data}>`}`);
         return event.data;
     }
 }

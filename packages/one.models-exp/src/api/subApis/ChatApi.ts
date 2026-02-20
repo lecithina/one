@@ -1,5 +1,7 @@
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person, HashGroup} from '@refinio/one.core-exp/lib/recipes.js';
 import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import {getObjectByIdHash} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
 
 import type {
     CachedChatMessage,
@@ -27,21 +29,57 @@ export default class ChatApi implements ChatApiType {
     }
 
     /**
-     * Get a topic by id. If the topic does not exist, it will be created.
-     * @param topicId
+     * Get the computed idHash for a topic (as string).
+     */
+    private async getTopicIdHash(topic: Topic): Promise<string> {
+        const idHash = await calculateIdHashOfObj(topic);
+        return idHash as string;
+    }
+
+    /**
+     * Check if topic is a P2P chat.
+     * P2P topics have originalName: undefined.
+     */
+    private async isP2P(topic: Topic): Promise<boolean> {
+        return this.models.getTopicModel().isOneToOneChatAsync(topic);
+    }
+
+    /**
+     * Get a topic by idHash string or name.
+     *
+     * Note: With the new deterministic Topic ID system, topics are identified
+     * by their computed idHash from {participants, originalName}.
+     *
+     * @param topicIdentifier - Topic idHash string or originalName
      * @returns
      */
-    public async getTopic(topicId: string): Promise<Topic> {
-        let topic = await this.models.getTopicModel().topics.queryById(topicId);
-        if (topic === undefined) {
-            if (this.models.getTopicModel().isOneToOneChat(topicId)) {
-                topic = await this.models.getTopicModel().createOneToOneTopicFromTopicId(topicId);
-            } else {
-                topic = await this.models.getTopicModel().createGroupTopic(topicId);
+    public async getTopic(topicIdentifier: string): Promise<Topic> {
+        // First, try to find by idHash (treat topicIdentifier as idHash)
+        const allTopics = await this.models.getTopicModel().topics.all();
+        for (const topic of allTopics) {
+            const topicIdHash = await this.getTopicIdHash(topic);
+            if (topicIdHash === topicIdentifier) {
+                return topic;
             }
         }
 
-        return topic;
+        // Try to find by originalName
+        for (const topic of allTopics) {
+            if (topic.originalName === topicIdentifier) {
+                return topic;
+            }
+        }
+
+        // Try to find by displayName
+        for (const topic of allTopics) {
+            if ((topic.displayName ?? topic.originalName) === topicIdentifier) {
+                return topic;
+            }
+        }
+
+        // Create new topic with the given name
+        const myId = await this.models.getLeuteModel().myMainIdentity();
+        return this.models.getTopicModel().createTopic(topicIdentifier, [myId]);
     }
 
     /**
@@ -50,7 +88,13 @@ export default class ChatApi implements ChatApiType {
      */
     public async getAllOneToOneTopics(): Promise<Topic[]> {
         const topics = await this.getAllTopics();
-        return topics.filter(topic => this.models.getTopicModel().isOneToOneChat(topic.id));
+        const results: Topic[] = [];
+        for (const topic of topics) {
+            if (await this.isP2P(topic)) {
+                results.push(topic);
+            }
+        }
+        return results;
     }
 
     /**
@@ -59,7 +103,13 @@ export default class ChatApi implements ChatApiType {
      */
     public async getAllGroupTopics(): Promise<Topic[]> {
         const topics = await this.getAllTopics();
-        return topics.filter(topic => !this.models.getTopicModel().isOneToOneChat(topic.id));
+        const results: Topic[] = [];
+        for (const topic of topics) {
+            if (!(await this.isP2P(topic))) {
+                results.push(topic);
+            }
+        }
+        return results;
     }
 
     /**
@@ -80,9 +130,8 @@ export default class ChatApi implements ChatApiType {
         const topics: string[] = [];
         for (const other of others) {
             const otherPersonId = await other.mainIdentity();
-            topics.push(
-                this.models.getTopicModel().createOneToOneTopicId(myPersonId, otherPersonId)
-            );
+            // New format: owner:p2p:otherPerson
+            topics.push(`${myPersonId}:p2p:${otherPersonId}`);
         }
         return topics;
     }
@@ -92,10 +141,11 @@ export default class ChatApi implements ChatApiType {
      * @returns
      */
     public async getAllPossibleGroupTopicIds(): Promise<string[]> {
+        const myPersonId = await this.models.getLeuteModel().myMainIdentity();
         const groups = await this.models.getLeuteModel().groups();
         const topics: string[] = [];
         for (const group of groups) {
-            topics.push(group.name);
+            topics.push(`${myPersonId}:${group.name}`);
         }
         return topics;
     }
@@ -128,8 +178,10 @@ export default class ChatApi implements ChatApiType {
         message: string,
         options?: ChatApiSendMessageOptions
     ): Promise<void> {
+        const topic = await this.getTopic(topicId);
         const ownerId = await this.getTopicRoomOwner(topicId, options?.owner);
-        const topicRoom = await this.models.getTopicModel().enterTopicRoom(topicId);
+        const topicIdHash = await calculateIdHashOfObj(topic) as SHA256IdHash<Topic>;
+        const topicRoom = await this.models.getTopicModel().enterTopicRoom(topicIdHash);
 
         if (
             options !== undefined &&
@@ -139,8 +191,7 @@ export default class ChatApi implements ChatApiType {
             await topicRoom.sendMessageWithAttachmentAsFile(
                 message,
                 options.files,
-                options.author,
-                ownerId
+                options.author
             );
         } else if (
             options !== undefined &&
@@ -150,8 +201,7 @@ export default class ChatApi implements ChatApiType {
             await topicRoom.sendMessageWithAttachmentAsHash(
                 message,
                 options.hashes,
-                options.author,
-                ownerId
+                options.author
             );
         } else if (
             options !== undefined &&
@@ -161,11 +211,10 @@ export default class ChatApi implements ChatApiType {
             await topicRoom.sendMessageWithThumbnailImageAttachmentAsFile(
                 message,
                 options.files,
-                options.author,
-                ownerId
+                options.author
             );
         } else {
-            await topicRoom.sendMessage(message, options?.author, ownerId);
+            await topicRoom.sendMessage(message, options?.author);
         }
     }
 
@@ -214,9 +263,15 @@ export default class ChatApi implements ChatApiType {
         const attachmentCache = new ChatAttachmentCache();
         const messageCache = new OneObjectCache<ChatMessage>(['ChatMessage']);
         const ownerId = await this.getTopicRoomOwner(topicId, options.ownerId);
+
+        // Resolve topic to get channel participants hash
+        const topic = await this.getTopic(topicId);
+        const channelInfoResult = await getObjectByIdHash(topic.channel);
+        const participantsHash = channelInfoResult.obj.participants;
+
         const rawChannelEntriesCache = new RawChannelEntriesCache(
             this.models.getChannelManager(),
-            topicId,
+            participantsHash,
             ownerId ?? undefined,
             options.batchSize ?? 25
         );
@@ -342,11 +397,12 @@ export default class ChatApi implements ChatApiType {
     ): Promise<SHA256IdHash<Person> | null> {
         if (ownerId === null) {
             const topic = await this.getTopic(topicId);
-            const channels = await this.models.getChannelManager().channels({channelId: topic.id});
-            if (channels.length < 0) {
-                throw Error('Channel not found');
+            // Resolve channel from topic.channel reference
+            if (topic.channel) {
+                const channelInfoResult = await getObjectByIdHash(topic.channel);
+                return channelInfoResult.obj.owner ?? null;
             }
-            return channels[0].owner ?? null;
+            return null;
         }
         return ownerId ?? null;
     }
@@ -357,23 +413,29 @@ export default class ChatApi implements ChatApiType {
      * @private
      */
     private async createNewChannelIterator(
-        channelId: string,
+        topicId: string,
         owner: SHA256IdHash<Person> | 'mainId' | null | undefined
     ): Promise<AsyncIterableIterator<RawChannelEntry> | undefined> {
-        const infos: ChannelInfo[] = await this.models.getChannelManager().getMatchingChannelInfos({
-            channelId: channelId,
-            owner: owner
-        });
-        if (infos.length > 1) {
-            throw new Error(
-                'Programming Error: Number of returned channels is >1, this should not happen.'
-            );
-        }
-        if (infos.length === 0) {
+        // Resolve topic to get channel info
+        const topic = await this.getTopic(topicId);
+        if (!topic.channel) {
             return;
         }
+
+        // Get channel info from topic reference
+        const channelInfoResult = await getObjectByIdHash(topic.channel);
+        const channelInfo = channelInfoResult.obj;
+        if (!channelInfo) {
+            return;
+        }
+
+        // Verify owner matches if specified
+        if (owner !== undefined && owner !== 'mainId' && owner !== channelInfo.owner) {
+            return;
+        }
+
         return ChannelManager.singleChannelObjectIterator(
-            infos[0],
+            channelInfo as ChannelInfo,
             undefined,
             undefined,
             undefined,

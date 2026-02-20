@@ -1,5 +1,5 @@
-import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {HashGroup, Person} from '@refinio/one.core-exp/lib/recipes.js';
 import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
 import {OEvent} from '../../../misc/OEvent.js';
 import ChannelManager from '../../../models/ChannelManager.js';
@@ -25,7 +25,7 @@ export default class RawChannelEntriesCache {
 
     private isInitialized = false;
     private readonly channelManager: ChannelManager;
-    private readonly channelId: string;
+    private readonly participantsHash: SHA256Hash<HashGroup<Person>>;
     private readonly owner: SHA256IdHash<Person> | undefined;
     private readonly batchSize: number;
     private cache: RawChannelEntry[] = [];
@@ -36,18 +36,18 @@ export default class RawChannelEntriesCache {
      * Constructor
      *
      * @param channelManager - The channelmanager used to access the channel.
-     * @param channelId - The channelId of the channel to iterate.
+     * @param participantsHash - The participants hash of the channel to iterate.
      * @param owner - The owner of the channel to iterate.
      * @param batchSize - The number of messages to load as one batch. Load the next batch with loadNextBatch().
      */
     constructor(
         channelManager: ChannelManager,
-        channelId: string,
+        participantsHash: SHA256Hash<HashGroup<Person>>,
         owner: SHA256IdHash<Person> | undefined,
         batchSize: number
     ) {
         this.channelManager = channelManager;
-        this.channelId = channelId;
+        this.participantsHash = participantsHash;
         this.owner = owner;
         this.batchSize = batchSize;
     }
@@ -58,9 +58,15 @@ export default class RawChannelEntriesCache {
     public init() {
         this.isInitialized = true;
         this.disconnectListener = this.channelManager.onUpdated(
-            (_channelInfoIdHash: SHA256IdHash<ChannelInfo>, channelId: string) => {
-                console.log('channelId', channelId);
-                if (channelId !== this.channelId) {
+            (
+                _channelInfoIdHash: SHA256IdHash<ChannelInfo>,
+                channelParticipants: SHA256Hash<HashGroup<Person>>,
+                _channelOwner: SHA256IdHash<Person> | null,
+                _timeOfEarliestChange: Date,
+                _data: RawChannelEntry[]
+            ) => {
+                console.log('channelParticipants', channelParticipants);
+                if (channelParticipants !== this.participantsHash) {
                     return;
                 }
 
@@ -154,7 +160,7 @@ export default class RawChannelEntriesCache {
         AsyncIterableIterator<RawChannelEntry> | undefined
     > {
         const infos: ChannelInfo[] = await this.channelManager.getMatchingChannelInfos({
-            channelId: this.channelId,
+            participants: this.participantsHash,
             owner: this.owner
         });
         if (infos.length > 1) {

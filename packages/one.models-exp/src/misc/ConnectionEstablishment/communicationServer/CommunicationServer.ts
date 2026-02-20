@@ -29,6 +29,26 @@ type ConnectionContainer = {
 };
 
 /**
+ * WebRTC invitation data stored on the server.
+ */
+type WebRTCInvitation = {
+    inviterId: string;
+    inviterName: string;
+    offer: string;
+    answer?: string;
+    createdAt: number;
+    expiresAt: number;
+};
+
+/**
+ * WebRTC ICE candidates stored on the server.
+ */
+type WebRTCICECandidates = {
+    inviter: string[];
+    answerer: string[];
+};
+
+/**
  * This class implements the communication server.
  */
 class CommunicationServer {
@@ -38,6 +58,11 @@ class CommunicationServer {
     private readonly openedConnections: Set<WebSocket>; // List of established relays
     private pingInterval: number; // Interval used to ping spare connections
     private pongTimeout: number; // Timeout used to wait for pong responses
+
+    // WebRTC signaling storage
+    private webrtcInvitations: Map<string, WebRTCInvitation>; // token -> invitation data
+    private webrtcICECandidates: Map<string, WebRTCICECandidates>; // token -> ICE candidates
+    private webrtcCleanupInterval: NodeJS.Timeout | null; // Cleanup interval timer
 
     /**
      * Create the communication server.
@@ -50,7 +75,18 @@ class CommunicationServer {
         this.pingInterval = 5000;
         this.pongTimeout = 1000;
 
+        // Initialize WebRTC signaling storage
+        this.webrtcInvitations = new Map<string, WebRTCInvitation>();
+        this.webrtcICECandidates = new Map<string, WebRTCICECandidates>();
+        this.webrtcCleanupInterval = null;
+
         this.webSocketServer.onConnection.listen(this.acceptConnection.bind(this));
+
+        // Start cleanup interval for expired WebRTC invitations (every 5 minutes)
+        this.webrtcCleanupInterval = setInterval(
+            () => this.cleanupExpiredWebRTCInvitations(),
+            5 * 60 * 1000
+        );
     }
 
     /**
@@ -77,6 +113,12 @@ class CommunicationServer {
      */
     public async stop(): Promise<void> {
         MessageBus.send('log', 'Stop communication server');
+
+        // Clear WebRTC cleanup interval
+        if (this.webrtcCleanupInterval) {
+            clearInterval(this.webrtcCleanupInterval);
+            this.webrtcCleanupInterval = null;
+        }
 
         // Close spare connections
         for (const connectionContainers of this.listeningConnectionsMap.values()) {
@@ -251,6 +293,237 @@ class CommunicationServer {
                 this.openedConnections.add(wsOther);
             }
 
+            // WebRTC signaling: Store offer
+            else if (isClientMessage(message, 'webrtc_offer_store')) {
+                MessageBus.send('log', `${connection.id}: Storing WebRTC offer for token ${message.token}`);
+                try {
+                    const now = Date.now();
+                    const expiresAt = now + message.expiresInMs;
+
+                    this.webrtcInvitations.set(message.token, {
+                        inviterId: message.inviterId,
+                        inviterName: message.inviterName,
+                        offer: message.offer,
+                        createdAt: now,
+                        expiresAt
+                    });
+
+                    this.webrtcICECandidates.set(message.token, {
+                        inviter: [],
+                        answerer: []
+                    });
+
+                    await connection.send(JSON.stringify({
+                        command: 'webrtc_store_success',
+                        success: true
+                    }));
+                } catch (e) {
+                    await connection.send(JSON.stringify({
+                        command: 'webrtc_store_success',
+                        success: false,
+                        error: (e as Error).message
+                    }));
+                }
+                connection.close();
+            }
+
+            // WebRTC signaling: Fetch offer
+            else if (isClientMessage(message, 'webrtc_offer_fetch')) {
+                MessageBus.send('log', `${connection.id}: Fetching WebRTC offer for token ${message.token}`);
+                try {
+                    const invitation = this.webrtcInvitations.get(message.token);
+
+                    if (!invitation) {
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_offer_response',
+                            success: false,
+                            error: 'Invitation not found'
+                        }));
+                    } else if (Date.now() > invitation.expiresAt) {
+                        this.webrtcInvitations.delete(message.token);
+                        this.webrtcICECandidates.delete(message.token);
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_offer_response',
+                            success: false,
+                            error: 'Invitation expired'
+                        }));
+                    } else {
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_offer_response',
+                            success: true,
+                            offer: invitation.offer,
+                            inviterId: invitation.inviterId,
+                            inviterName: invitation.inviterName
+                        }));
+                    }
+                } catch (e) {
+                    await connection.send(JSON.stringify({
+                        command: 'webrtc_offer_response',
+                        success: false,
+                        error: (e as Error).message
+                    }));
+                }
+                connection.close();
+            }
+
+            // WebRTC signaling: Store answer
+            else if (isClientMessage(message, 'webrtc_answer_store')) {
+                MessageBus.send('log', `${connection.id}: Storing WebRTC answer for token ${message.token}`);
+                try {
+                    const invitation = this.webrtcInvitations.get(message.token);
+
+                    if (!invitation) {
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_store_success',
+                            success: false,
+                            error: 'Invitation not found'
+                        }));
+                    } else if (Date.now() > invitation.expiresAt) {
+                        this.webrtcInvitations.delete(message.token);
+                        this.webrtcICECandidates.delete(message.token);
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_store_success',
+                            success: false,
+                            error: 'Invitation expired'
+                        }));
+                    } else {
+                        invitation.answer = message.answer;
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_store_success',
+                            success: true
+                        }));
+                    }
+                } catch (e) {
+                    await connection.send(JSON.stringify({
+                        command: 'webrtc_store_success',
+                        success: false,
+                        error: (e as Error).message
+                    }));
+                }
+                connection.close();
+            }
+
+            // WebRTC signaling: Fetch answer
+            else if (isClientMessage(message, 'webrtc_answer_fetch')) {
+                MessageBus.send('log', `${connection.id}: Fetching WebRTC answer for token ${message.token}`);
+                try {
+                    const invitation = this.webrtcInvitations.get(message.token);
+
+                    if (!invitation) {
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_answer_response',
+                            success: false,
+                            error: 'Invitation not found'
+                        }));
+                    } else if (Date.now() > invitation.expiresAt) {
+                        this.webrtcInvitations.delete(message.token);
+                        this.webrtcICECandidates.delete(message.token);
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_answer_response',
+                            success: false,
+                            error: 'Invitation expired'
+                        }));
+                    } else if (!invitation.answer) {
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_answer_response',
+                            success: false,
+                            error: 'Answer not yet available'
+                        }));
+                    } else {
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_answer_response',
+                            success: true,
+                            answer: invitation.answer
+                        }));
+                    }
+                } catch (e) {
+                    await connection.send(JSON.stringify({
+                        command: 'webrtc_answer_response',
+                        success: false,
+                        error: (e as Error).message
+                    }));
+                }
+                connection.close();
+            }
+
+            // WebRTC signaling: Store ICE candidate
+            else if (isClientMessage(message, 'webrtc_ice_candidate')) {
+                MessageBus.send('log', `${connection.id}: Storing ICE candidate for token ${message.token} (${message.role})`);
+                try {
+                    const candidates = this.webrtcICECandidates.get(message.token);
+                    const invitation = this.webrtcInvitations.get(message.token);
+
+                    if (!candidates || !invitation) {
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_store_success',
+                            success: false,
+                            error: 'Invitation not found'
+                        }));
+                    } else if (Date.now() > invitation.expiresAt) {
+                        this.webrtcInvitations.delete(message.token);
+                        this.webrtcICECandidates.delete(message.token);
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_store_success',
+                            success: false,
+                            error: 'Invitation expired'
+                        }));
+                    } else {
+                        candidates[message.role].push(message.candidate);
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_store_success',
+                            success: true
+                        }));
+                    }
+                } catch (e) {
+                    await connection.send(JSON.stringify({
+                        command: 'webrtc_store_success',
+                        success: false,
+                        error: (e as Error).message
+                    }));
+                }
+                connection.close();
+            }
+
+            // WebRTC signaling: Fetch ICE candidates
+            else if (isClientMessage(message, 'webrtc_ice_candidates_fetch')) {
+                MessageBus.send('log', `${connection.id}: Fetching ICE candidates for token ${message.token} (${message.role})`);
+                try {
+                    const candidates = this.webrtcICECandidates.get(message.token);
+                    const invitation = this.webrtcInvitations.get(message.token);
+
+                    if (!candidates || !invitation) {
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_ice_candidates_response',
+                            success: false,
+                            error: 'Invitation not found'
+                        }));
+                    } else if (Date.now() > invitation.expiresAt) {
+                        this.webrtcInvitations.delete(message.token);
+                        this.webrtcICECandidates.delete(message.token);
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_ice_candidates_response',
+                            success: false,
+                            error: 'Invitation expired'
+                        }));
+                    } else {
+                        // Return candidates from the OTHER role (inviter fetches answerer's candidates and vice versa)
+                        const otherRole = message.role === 'inviter' ? 'answerer' : 'inviter';
+                        await connection.send(JSON.stringify({
+                            command: 'webrtc_ice_candidates_response',
+                            success: true,
+                            candidates: candidates[otherRole]
+                        }));
+                    }
+                } catch (e) {
+                    await connection.send(JSON.stringify({
+                        command: 'webrtc_ice_candidates_response',
+                        success: false,
+                        error: (e as Error).message
+                    }));
+                }
+                connection.close();
+            }
+
             // On unknown message, throw an error
             else {
                 throw new Error('Received unexpected or malformed message from client.');
@@ -361,6 +634,27 @@ class CommunicationServer {
         // Remove the close listener
         connContainer.removeEventListeners();
         return connContainer.conn;
+    }
+
+    /**
+     * Clean up expired WebRTC invitations.
+     * This is called periodically by the cleanup interval.
+     */
+    private cleanupExpiredWebRTCInvitations(): void {
+        const now = Date.now();
+        let cleanedCount = 0;
+
+        for (const [token, invitation] of this.webrtcInvitations.entries()) {
+            if (now > invitation.expiresAt) {
+                this.webrtcInvitations.delete(token);
+                this.webrtcICECandidates.delete(token);
+                cleanedCount++;
+            }
+        }
+
+        if (cleanedCount > 0) {
+            MessageBus.send('log', `Cleaned up ${cleanedCount} expired WebRTC invitations`);
+        }
     }
 }
 

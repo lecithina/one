@@ -1,5 +1,5 @@
 import {VersionTree} from '@refinio/one.core-exp/lib/crdts/VersionTree.js';
-import type {VersionNode} from '@refinio/one.core-exp/lib/recipes.js';
+import type {HashGroup, Person, VersionNode} from '@refinio/one.core-exp/lib/recipes.js';
 import type {VersionedObjectResult} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import {
     getCurrentVersion,
@@ -15,7 +15,7 @@ import {
     storeUnversionedObject
 } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {registerCrdtAlgorithm} from '@refinio/one.core-exp/lib/crdts/CrdtAlgorithmRegistry.js';
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 
 import type {ChannelInfo} from '../lib/recipes/ChannelRecipes.js';
 import {linkedListIterator} from '../lib/models/LinkedList/iterators.js';
@@ -26,7 +26,7 @@ import * as StorageTestInit from './_helpers.js';
 //startLogger({types: ['log', 'debug']});
 
 async function postMessage(
-    channelId: string,
+    participantsHash: SHA256Hash<HashGroup<Person>>,
     text: string,
     versionHash?: SHA256Hash<VersionNode>
 ): Promise<VersionedObjectResult<ChannelInfo>> {
@@ -56,9 +56,21 @@ async function postMessage(
     return storeVersionedObject({
         $type$: 'ChannelInfo',
         $versionHash$: versionHash,
-        id: channelId,
+        participants: participantsHash,
         head: entry.hash
     });
+}
+
+// Helper to create a HashGroup for testing
+async function createTestParticipantsHash(
+    participants: SHA256IdHash<Person>[]
+): Promise<SHA256Hash<HashGroup<Person>>> {
+    const hashGroup: HashGroup<Person> = {
+        $type$: 'HashGroup',
+        person: new Set(participants)
+    };
+    const result = await storeUnversionedObject(hashGroup);
+    return result.hash;
 }
 
 describe('Linked List Test', () => {
@@ -72,9 +84,15 @@ describe('Linked List Test', () => {
     });
 
     it.skip('should create channels and init channelManager', async () => {
-        const msg1 = await postMessage('test', 'aaa');
-        const msg2 = await postMessage('test', 'bbb', msg1.obj.$versionHash$);
-        const msg3 = await postMessage('test', 'ccc', msg2.obj.$versionHash$);
+        const me = getInstanceOwnerIdHash();
+        if (me === undefined) {
+            throw new Error('Failed to get instance owner');
+        }
+        const testParticipantsHash = await createTestParticipantsHash([me]);
+
+        const msg1 = await postMessage(testParticipantsHash, 'aaa');
+        const msg2 = await postMessage(testParticipantsHash, 'bbb', msg1.obj.$versionHash$);
+        const msg3 = await postMessage(testParticipantsHash, 'ccc', msg2.obj.$versionHash$);
 
         console.log('MSG1', msg1);
         console.log('MSG2', msg2);
