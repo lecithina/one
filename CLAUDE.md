@@ -203,6 +203,33 @@ The workspace dependency `"@refinio/one.core-exp": "workspace:*"` in models-exp 
 - Models implement CHUM sync with domain-specific filtering
 - Models use one.core's crypto APIs for encryption/signing
 
+## Internal Dependency Rule
+
+**ALL** inter-package references within this monorepo MUST follow this pattern:
+
+```json
+{
+  "peerDependencies": {
+    "@refinio/package-name": "*"
+  },
+  "devDependencies": {
+    "@refinio/package-name": "workspace:*"
+  }
+}
+```
+
+This means:
+- Packages declare each other as **peer dependencies** with `"*"` (any version)
+- During development, pnpm resolves them via **workspace** protocol in devDependencies
+- Consumers of these packages can install any compatible version
+- Never put internal packages in regular `dependencies` — always peer + dev
+
+**Important:** `one.core` and `one.models` use the `-exp` suffix in this repo:
+- `@refinio/one.core-exp` (not `@refinio/one.core`)
+- `@refinio/one.models-exp` (not `@refinio/one.models`)
+
+All other packages keep their original `@refinio/` names.
+
 ## TypeScript Configuration
 
 Both packages use:
