@@ -1,0 +1,43 @@
+{
+  "name": "@refinio/chat.baileys",
+  "version": "1.0.0",
+  "description": "WhatsApp integration via Baileys (platform-agnostic)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "exports": {
+    "./plans/*": "./dist/plans/*",
+    "./services/*": "./dist/services/*",
+    "./recipes/*": "./dist/recipes/*",
+    "./types/*": "./dist/types/*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/chat.baileys"
+  },
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "pino": "^8.17.2",
+    "qrcode": "^1.5.3"
+  },
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/one.models-exp": "*",
+    "@whiskeysockets/baileys": "^6.7.0"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.models-exp": "workspace:*",
+    "@whiskeysockets/baileys": "^6.7.0",
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.7.2"
+  },
+  "author": "lama.one Team",
+  "license": "MIT"
+}
