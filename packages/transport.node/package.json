@@ -1,0 +1,56 @@
+{
+  "name": "@refinio/transport.node",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Node.js transport implementation for Refinio ONE",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/transport.node"
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "test": "node test/test-webrtc-transport.js",
+    "test:plan": "node test/test-transport-plan.js"
+  },
+  "keywords": [
+    "transport",
+    "udp",
+    "network",
+    "nodejs"
+  ],
+  "author": "Lama Development Team",
+  "license": "MIT",
+  "peerDependencies": {
+    "@refinio/connection.core": "*",
+    "@refinio/transport.core": "*"
+  },
+  "dependencies": {
+    "@roamhq/wrtc": "^0.9.1"
+  },
+  "devDependencies": {
+    "@refinio/connection.core": "workspace:*",
+    "@refinio/transport.core": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
