@@ -1,0 +1,48 @@
+{
+  "name": "@refinio/cube.time",
+  "version": "0.1.0",
+  "description": "Time Dimension - Sparse temporal tree for when dimension queries",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "build:src": "tsc --build tsconfig.src.json",
+    "build:test": "tsc --build tsconfig.test.json",
+    "watch": "tsc --watch",
+    "test": "npm run build && npx mocha test/build/**/*-test.js --exit",
+    "clean": "rm -rf src/**/*.js test/**/*.js test/build"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./recipes/*": "./src/recipes/*",
+    "./types/*": "./src/types/*",
+    "./sparse-tree/*": "./src/sparse-tree/*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/cube.time"
+  },
+  "author": "cube.core Team",
+  "license": "MIT",
+  "private": true,
+  "dependencies": {},
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@types/chai": "^4.3.0",
+    "@types/mocha": "^10.0.0",
+    "@types/node": "^22.0.0",
+    "chai": "^4.3.0",
+    "mocha": "^10.2.0",
+    "source-map-support": "^0.5.21",
+    "typescript": "^5.7.2"
+  },
+  "mocha": {
+    "require": [
+      "source-map-support/register"
+    ],
+    "enable-source-maps": true
+  }
+}
