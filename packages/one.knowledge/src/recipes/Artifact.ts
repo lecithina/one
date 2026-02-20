@@ -12,7 +12,7 @@
  * - Memory = container grouping subjects (document-level)
  * - Location context is on the Subject→Artifact link (ArtifactRef), not on Artifact itself
  */
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * ArtifactLocation - Position within a source

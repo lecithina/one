@@ -11,8 +11,8 @@
  * Story.id = productHash (content-addressed identity).
  */
 
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { OneObjectTypes, Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { OneObjectTypes, Person } from '@refinio/one.core/lib/recipes.js';
 
 // Import Story and Plan types from local recipes to avoid circular dependency with assembly.core
 import type { Story, Plan } from './recipes/StoryRecipe.js';

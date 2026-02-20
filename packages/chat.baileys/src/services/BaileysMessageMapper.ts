@@ -5,11 +5,11 @@
  * Creates new topics for WA chats and posts incoming messages to channels.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
 import type { BaileysContactMapper } from './BaileysContactMapper.js';
 import type { WhatsAppChatPreferenceService } from './WhatsAppChatPreferenceService.js';
 import type { WhatsAppMessage } from '../types/index.js';

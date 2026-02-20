@@ -12,13 +12,13 @@
  * - Enrich context with hints from past conversations
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
 import type { IAIPromptBuilder, IAIMessageProcessor } from './interfaces.js';
 import type { PromptResult, RestartContext } from './types.js';
 import {

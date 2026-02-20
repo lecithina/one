@@ -4,7 +4,7 @@
  * Works in both Node.js and browser environments using native fetch
  */
 
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 import type { LLMCapabilities } from '../models/ai/types.js';
 
 const MessageBus = createMessageBus('Ollama');

@@ -9,7 +9,7 @@
  */
 
 import type { SerializableDimension } from '@refinio/cube.core';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { Keyword } from '../one-ai/types/Keyword.js';
 
 /**

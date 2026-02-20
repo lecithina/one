@@ -13,7 +13,7 @@
 
 import type { LLM } from '@OneObjectInterfaces';
 import type { LLMAdapter, LLMAdapterRegistry } from './types.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 
 const MessageBus = createMessageBus('LLMAdapterRegistry');
 

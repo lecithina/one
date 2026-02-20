@@ -14,19 +14,19 @@
  * - Switch models without losing AI identity or memories
  */
 
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { ensureIdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { getAllEntries } from '@refinio/one.core-exp/lib/reverse-map-query.js';
-import { getInstanceOwnerIdHash } from '@refinio/one.core-exp/lib/instance.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import { ensureIdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { getAllEntries } from '@refinio/one.core/lib/reverse-map-query.js';
+import { getInstanceOwnerIdHash } from '@refinio/one.core/lib/instance.js';
 
 const MessageBus = createMessageBus('AIManager');
-import type { Person, Instance, Keys, HashGroup } from '@refinio/one.core-exp/lib/recipes.js';
-import type { Profile } from '@refinio/one.models-exp/lib/recipes/Leute/Profile.js';
-import type { KeyPair } from '@refinio/one.core-exp/lib/crypto/encryption.js';
-import type { SignKeyPair } from '@refinio/one.core-exp/lib/crypto/sign.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
+import type { Person, Instance, Keys, HashGroup } from '@refinio/one.core/lib/recipes.js';
+import type { Profile } from '@refinio/one.models/lib/recipes/Leute/Profile.js';
+import type { KeyPair } from '@refinio/one.core/lib/crypto/encryption.js';
+import type { SignKeyPair } from '@refinio/one.core/lib/crypto/sign.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
 import type { StoryFactory, Plan } from '@refinio/api/plan-system';
 import type { ContactDimension } from '../../dimensions/ContactDimension.js';
 

@@ -6,8 +6,8 @@
  * Topic is optional - present for chat, absent for document ingestion.
  */
 
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 import Summary, { type SummaryData } from '../models/Summary.js';
 

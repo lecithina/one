@@ -5,16 +5,16 @@
  * Uses ConnectionsModel for pairing and LeuteModel for contacts.
  */
 
-import { connectToInstance } from '@refinio/one.models-exp/lib/misc/ConnectionEstablishment/protocols/ConnectToInstance.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type ConnectionsModel from '@refinio/one.models-exp/lib/models/ConnectionsModel.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type { PublicKey } from '@refinio/one.core-exp/lib/crypto/encryption.js';
-import type { HexString } from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
-import { hexToUint8Array } from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
+import { connectToInstance } from '@refinio/one.models/lib/misc/ConnectionEstablishment/protocols/ConnectToInstance.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type ConnectionsModel from '@refinio/one.models/lib/models/ConnectionsModel.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type { PublicKey } from '@refinio/one.core/lib/crypto/encryption.js';
+import type { HexString } from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+import { hexToUint8Array } from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
 import { handleNewConnection } from '../helpers/ContactCreationHelper.js';
 import { grantAccessRightsAfterPairing } from '../helpers/AccessRightsHelper.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 /**
  * ONE Connection Plan

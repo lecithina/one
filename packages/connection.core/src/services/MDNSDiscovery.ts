@@ -12,7 +12,7 @@
  */
 
 import os from 'os';
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
 
 const SERVICE_TYPE = 'one-refinio';  // bonjour-service adds _udp/_tcp prefix
 

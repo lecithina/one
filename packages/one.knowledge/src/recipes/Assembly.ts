@@ -4,9 +4,9 @@
  * The assembly index represents the complexity and history of knowledge construction
  */
 
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js'
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js'
-import type { VersionedObjectResult } from '@refinio/one.core-exp/lib/storage-versioned-objects.js'
+import type { Recipe } from '@refinio/one.core/lib/recipes.js'
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js'
+import type { VersionedObjectResult } from '@refinio/one.core/lib/storage-versioned-objects.js'
 
 export interface AssemblyStep {
   // What was assembled

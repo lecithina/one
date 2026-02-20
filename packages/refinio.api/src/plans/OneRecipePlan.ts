@@ -5,13 +5,13 @@
  * Recipes are self-describing data structure definitions.
  */
 
-import { registerRecipes } from '@refinio/one.core-exp/lib/instance.js';
+import { registerRecipes } from '@refinio/one.core/lib/instance.js';
 import {
   getRecipe,
   hasRecipe,
   addRecipeToRuntime
-} from '@refinio/one.core-exp/lib/object-recipes.js';
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
+} from '@refinio/one.core/lib/object-recipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * ONE Recipe Plan

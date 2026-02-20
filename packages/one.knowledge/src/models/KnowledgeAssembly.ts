@@ -4,10 +4,10 @@
  * An Assembly is an object together with its complete context and construction history
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js'
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js'
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js'
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js'
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js'
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js'
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js'
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js'
 
 import { Subject, type SubjectData } from '../recipes/Subject.js'
 import type { KeywordClean, KeywordType } from '../types/keyword-clean.js'

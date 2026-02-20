@@ -21,8 +21,8 @@
  *   const image = await manager.generateImage('A cat wearing sunglasses');
  */
 
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 import type {
   InferenceCapability,
   InferenceServer,

@@ -5,7 +5,7 @@
  * Default behavior: chats are synced but contacts are NOT imported (importContacts: false).
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { WhatsAppChatPreference } from '../recipes/WhatsAppChatPreferenceRecipe.js';
 
 /**

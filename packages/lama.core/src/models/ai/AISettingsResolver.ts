@@ -9,9 +9,9 @@
  * how an AI should behave in a specific topic.
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { TopicAISettings } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type { TopicAISettings } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
 import type { AI } from './AIManager.js';
 
 // Re-export TopicAISettings from one.models for convenience

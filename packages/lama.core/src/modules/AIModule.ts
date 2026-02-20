@@ -1,25 +1,25 @@
 // packages/lama.browser/browser-ui/src/modules/AIModule.ts
 import type { Module } from '@refinio/api';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import type PropertyTreeStore from '@refinio/one.models-exp/lib/models/SettingsModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import type PropertyTreeStore from '@refinio/one.models/lib/models/SettingsModel.js';
 import type { TrustPlan } from '@refinio/trust.core/plans/TrustPlan.js';
 
 // ONE.core storage imports
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { getIdObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getObject, storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { getInstanceOwnerIdHash } from '@refinio/one.core-exp/lib/instance.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { getIdObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getObject, storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { getInstanceOwnerIdHash } from '@refinio/one.core/lib/instance.js';
 
 // Assembly/Story imports for journal tracking
 import { StoryFactory } from '@refinio/api/plan-system';
-import { getAllEntries } from '@refinio/one.core-exp/lib/reverse-map-query.js';
-import { createAccess } from '@refinio/one.core-exp/lib/access.js';
-import { createPersonWithDefaultKeys } from '@refinio/one.models-exp/lib/misc/person.js';
+import { getAllEntries } from '@refinio/one.core/lib/reverse-map-query.js';
+import { createAccess } from '@refinio/one.core/lib/access.js';
+import { createPersonWithDefaultKeys } from '@refinio/one.models/lib/misc/person.js';
 
 // LAMA core plans (platform-agnostic business logic - AI-related)
 import { AIPlan } from '@refinio/lama.core/plans/AIPlan.js';

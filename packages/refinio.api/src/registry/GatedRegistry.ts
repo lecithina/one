@@ -26,8 +26,8 @@
  * ```
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 import type { PlanRegistry, ExecutionResult } from './PlanRegistry.js';
 import type { TrustLevel } from '@refinio/trust.core/types/trust-types.js';
 import { TRUST_LEVEL_ORDER } from '@refinio/trust.core/types/trust-types.js';

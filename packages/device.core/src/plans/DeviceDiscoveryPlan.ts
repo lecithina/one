@@ -1,8 +1,8 @@
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js'
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js'
 import type { NetworkDeviceInfoPlan, DiscoveryData, CreateOrUpdateResponse } from './NetworkDeviceInfoPlan.js'
 import type { DevicePlan } from './DevicePlan.js'
 import type { NetworkDeviceInfo, DiscoveryStatus } from '../recipes/NetworkDeviceInfo.js'
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js'
+import type { Person } from '@refinio/one.core/lib/recipes.js'
 
 /**
  * Discovery session state - ephemeral, not persisted

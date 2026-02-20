@@ -12,7 +12,7 @@
  * 5. Conservative defaults
  */
 
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 import { resolveCapabilities, getCapabilityHints } from './capability-resolver.js';
 import type { LLMCapabilities } from '../models/ai/types.js';
 import type { LLMRegistry } from './llm-registry.js';

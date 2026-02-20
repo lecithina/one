@@ -8,7 +8,7 @@
 
 import { createRequire } from 'module';
 import fs from 'fs';
-import type { IFileSystem } from '@refinio/one.models-exp/lib/fileSystems/IFileSystem.js';
+import type { IFileSystem } from '@refinio/one.models/lib/fileSystems/IFileSystem.js';
 
 const require = createRequire(import.meta.url);
 

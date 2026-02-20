@@ -4,10 +4,10 @@
  * Platform-agnostic business logic for handling pairing completion.
  * Differentiates between P2P and group chat invitations based on received objects.
  */
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
 
 export interface PairingContext {
   leuteModel: any;

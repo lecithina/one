@@ -17,19 +17,19 @@
  * will be removed after TopicV2 migration is complete.
  */
 
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person, Group, HashGroup } from '@refinio/one.core-exp/lib/recipes.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
-import type { ChannelInfo } from '@refinio/one.models-exp/lib/recipes/ChannelRecipes.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person, Group, HashGroup } from '@refinio/one.core/lib/recipes.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
+import type { ChannelInfo } from '@refinio/one.models/lib/recipes/ChannelRecipes.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 
 const MessageBus = createMessageBus('AITopicManager');
-import { getObjectByIdHash, getIdObject, storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getObject, storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
+import { getObjectByIdHash, getIdObject, storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getObject, storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
 import type { IAITopicManager } from './interfaces.js';
 import type { AIMode, LLMModelInfo } from './types.js';
 import type { TopicDimension } from '../../dimensions/TopicDimension.js';

@@ -6,21 +6,21 @@
  * Pattern based on refinio.api architecture.
  */
 
-import { Group, Person, HashGroup } from '@refinio/one.core-exp/lib/recipes.js';
+import { Group, Person, HashGroup } from '@refinio/one.core/lib/recipes.js';
 import {
   storeVersionedObject,
   getObjectByIdHash,
   getIdObject
-} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+} from '@refinio/one.core/lib/storage-versioned-objects.js';
 import {
   storeUnversionedObject,
   getObject
-} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { ensureIdHash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { getDefaultKeys } from '@refinio/one.core-exp/lib/keychain/keychain.js';
-import { createAccess } from '@refinio/one.core-exp/lib/access.js';
-import { SET_ACCESS_MODE } from '@refinio/one.core-exp/lib/storage-base-common.js';
+} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { ensureIdHash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { getDefaultKeys } from '@refinio/one.core/lib/keychain/keychain.js';
+import { createAccess } from '@refinio/one.core/lib/access.js';
+import { SET_ACCESS_MODE } from '@refinio/one.core/lib/storage-base-common.js';
 // StoryFactory type (defined locally to avoid moduleResolution issues)
 interface StoryFactory {
   recordExecution(context: any, operation: () => Promise<any>): Promise<{ result: any; storyId?: any; assemblyId?: any }>;
@@ -621,9 +621,9 @@ export class ContactsPlan {
       // Create new contact using ProfileModel and SomeoneModel
       console.log(`[ContactsPlan] ensureContactForPerson: Creating contact for ${personId.substring(0, 8)}`);
 
-      const ProfileModel = (await import('@refinio/one.models-exp/lib/models/Leute/ProfileModel.js')).default;
-      const SomeoneModel = (await import('@refinio/one.models-exp/lib/models/Leute/SomeoneModel.js')).default;
-      const { ensureIdHash } = await import('@refinio/one.core-exp/lib/util/type-checks.js');
+      const ProfileModel = (await import('@refinio/one.models/lib/models/Leute/ProfileModel.js')).default;
+      const SomeoneModel = (await import('@refinio/one.models/lib/models/Leute/SomeoneModel.js')).default;
+      const { ensureIdHash } = await import('@refinio/one.core/lib/util/type-checks.js');
 
       // Create Profile
       const profile = await ProfileModel.constructWithNewProfile(
@@ -1306,7 +1306,7 @@ export class ContactsPlan {
         bytes[i] = binaryString.charCodeAt(i);
       }
 
-      const { storeArrayBufferAsBlob } = await import('@refinio/one.core-exp/lib/storage-blob.js');
+      const { storeArrayBufferAsBlob } = await import('@refinio/one.core/lib/storage-blob.js');
       const result = await storeArrayBufferAsBlob(bytes.buffer);
 
       return { success: true, blobHash: result.hash };
@@ -1321,7 +1321,7 @@ export class ContactsPlan {
    */
   async getAvatarDataUrl(request: { blobHash: string }): Promise<{ success: boolean; dataUrl?: string; error?: string }> {
     try {
-      const { readBlobAsArrayBuffer } = await import('@refinio/one.core-exp/lib/storage-blob.js');
+      const { readBlobAsArrayBuffer } = await import('@refinio/one.core/lib/storage-blob.js');
 
       const arrayBuffer = await readBlobAsArrayBuffer(request.blobHash as any);
       if (!arrayBuffer) {

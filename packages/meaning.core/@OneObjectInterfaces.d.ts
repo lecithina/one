@@ -5,11 +5,11 @@
  * can properly type-check MeaningNode and MeaningDimensionValue.
  */
 
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
 
 // ################ Object Interfaces ################
 
-declare module '@refinio/one.core-exp/lib/recipes.js' {
+declare module '@refinio/one.core/lib/recipes.js' {
     interface OneUnversionedObjectInterfaces {
         MeaningNode: MeaningNode;
         MeaningDimensionValue: MeaningDimensionValue;

@@ -38,13 +38,13 @@
   "author": "LAMA Team",
   "license": "ISC",
   "peerDependencies": {
-    "@refinio/one.core-exp": "*",
-    "@refinio/one.models-exp": "*",
+    "@refinio/one.core": "*",
+    "@refinio/one.models": "*",
     "react": ">=17.0.0"
   },
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
-    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
+    "@refinio/one.models": "workspace:*",
     "@types/react": "catalog:",
     "typescript": "catalog:"
   },

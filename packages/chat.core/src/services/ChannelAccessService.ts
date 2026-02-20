@@ -1,15 +1,15 @@
-import type { ChannelManager } from '@refinio/one.models-exp/lib/models/index.js';
+import type { ChannelManager } from '@refinio/one.models/lib/models/index.js';
 /**
  * Channel Access Manager
  * Manages granular person-to-person access control for channels
  */
 
-import { createAccess } from '@refinio/one.core-exp/lib/access.js';
-import { SET_ACCESS_MODE } from '@refinio/one.core-exp/lib/storage-base-common.js';
-import { storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person, HashGroup } from '@refinio/one.core-exp/lib/recipes.js';
+import { createAccess } from '@refinio/one.core/lib/access.js';
+import { SET_ACCESS_MODE } from '@refinio/one.core/lib/storage-base-common.js';
+import { storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person, HashGroup } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * Helper to get participantsHash for a set of person IDs

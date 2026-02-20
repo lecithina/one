@@ -8,7 +8,7 @@
  * - Memory = container grouping subjects (document-level)
  * - Location context is on the Subject→Artifact link (ArtifactRef), not on Artifact itself
  */
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 export type ArtifactType = 'text' | 'image' | 'audio' | 'video' | 'document' | 'webpage';
 

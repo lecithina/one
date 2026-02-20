@@ -5,7 +5,7 @@
  * Used by UI to display connection state and sync progress.
  */
 
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * WhatsAppStatus interface

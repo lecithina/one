@@ -5,8 +5,8 @@
  * Every ONE instance can be a Certificate Authority with its own root certificate.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 import type { Certificate, CertificateType, CertificateStatus } from '../recipes/Certificate.js';
 import type { TrustKeysCertificate } from '../recipes/TrustKeysCertificate.js';
 

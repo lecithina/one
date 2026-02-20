@@ -19,7 +19,7 @@
 
 import type { PlanRegistry } from './PlanRegistry.js';
 import type { PlanContext } from './types/context.js';
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
 
 /**
  * Progress event for multi-step workflows

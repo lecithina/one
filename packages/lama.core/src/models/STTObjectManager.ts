@@ -7,8 +7,8 @@
  * Works on both Node.js and browser platforms through ONE.core abstractions.
  */
 
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person, Instance, BLOB } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person, Instance, BLOB } from '@refinio/one.core/lib/recipes.js';
 import type { STT } from '@OneObjectInterfaces';
 
 export type STTStatus = 'not_installed' | 'downloading' | 'installed' | 'loading' | 'ready' | 'error';

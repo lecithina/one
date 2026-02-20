@@ -5,11 +5,11 @@
  * Provides secure storage and retrieval for LLM API keys using LLM objects.
  */
 
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import { storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import type { HashGroup, Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import { storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import type { HashGroup, Person } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
 
 /**
  * LLMKeyStorageService - Secure storage for LLM API keys

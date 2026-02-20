@@ -9,19 +9,19 @@
  * Demands: LeuteModel, TopicModel, ChannelManager
  */
 import type { Module } from '@refinio/api';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
-import type { HashGroup, Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { Someone } from '@refinio/one.models-exp/lib/recipes/Leute/Someone.js';
-import { objectEvents } from '@refinio/one.models-exp/lib/misc/ObjectEventDispatcher.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { getObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { getIdObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { ChannelInfo } from '@refinio/one.models-exp/lib/recipes/ChannelRecipes.js';
-import SomeoneModel from '@refinio/one.models-exp/lib/models/Leute/SomeoneModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
+import type { HashGroup, Person } from '@refinio/one.core/lib/recipes.js';
+import type { Someone } from '@refinio/one.models/lib/recipes/Leute/Someone.js';
+import { objectEvents } from '@refinio/one.models/lib/misc/ObjectEventDispatcher.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { getObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { getIdObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { ChannelInfo } from '@refinio/one.models/lib/recipes/ChannelRecipes.js';
+import SomeoneModel from '@refinio/one.models/lib/models/Leute/SomeoneModel.js';
 
 import { ContactDimension } from '../dimensions/ContactDimension.js';
 import { TopicDimension } from '../dimensions/TopicDimension.js';

@@ -4,9 +4,9 @@
  * Platform-agnostic - works on browser, mobile, and Node.js
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import type { MCPRequest, MCPResponse, MCPToolResultObject } from './types.js';
 import type { MCPDemandManager } from './MCPDemandManager.js';
 

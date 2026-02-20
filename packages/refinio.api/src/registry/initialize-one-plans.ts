@@ -25,9 +25,9 @@ import { OneProfilePlan } from '../plans/OneProfilePlan.js';
 import { OneRecipePlan } from '../plans/OneRecipePlan.js';
 import { OneConnectionPlan } from '../plans/OneConnectionPlan.js';
 import { OneGroupPlan } from '../plans/OneGroupPlan.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type ConnectionsModel from '@refinio/one.models-exp/lib/models/ConnectionsModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type ConnectionsModel from '@refinio/one.models/lib/models/ConnectionsModel.js';
 
 export interface OneDependencies {
   leuteModel: LeuteModel;

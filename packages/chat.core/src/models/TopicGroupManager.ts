@@ -9,12 +9,12 @@
  * TODO: Update consumers to use ChatPlan and GroupPlan instead.
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person, Group, HashGroup } from '@refinio/one.core-exp/lib/recipes.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person, Group, HashGroup } from '@refinio/one.core/lib/recipes.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
 
 export interface OneCoreInstance {
     ownerId: SHA256IdHash<Person>;

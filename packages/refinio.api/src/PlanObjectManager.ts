@@ -11,7 +11,7 @@
  * - Caches results to avoid recreating Plans
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 // Import Plan from local recipes to avoid circular dependency with assembly.core
 import type { Plan } from './recipes/StoryRecipe.js';
 

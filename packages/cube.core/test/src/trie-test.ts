@@ -1,6 +1,6 @@
 import {expect} from 'chai';
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {TrieService} from '../../dist/trie/TrieService.js';
 import {initTestEnvironment, teardown} from './_helpers.js';
 

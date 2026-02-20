@@ -3,7 +3,7 @@
  *
  * Owner-independent. Identity is subjects[].
  */
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 export interface Memory {
     /** Subjects determine identity - same subjects = same memory */

@@ -16,7 +16,7 @@ import {
     type proto,
     type BaileysEventMap
 } from '@whiskeysockets/baileys';
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
 import type {
     BaileysClientConfig,
     BaileysAuthState,

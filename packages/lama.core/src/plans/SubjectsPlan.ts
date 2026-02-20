@@ -6,9 +6,9 @@
  */
 
 import type { Subject } from '../one-ai/types/Subject.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type TopicAnalysisModel from '../one-ai/models/TopicAnalysisModel.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
 
 export interface GetSubjectsRequest {
     topicId: string;
@@ -178,8 +178,8 @@ export class SubjectsPlan {
      * Add a topic to a subject's topics array
      */
     async addTopicToSubject(subjectIdHash: string, topicId: string): Promise<void> {
-        const { getObjectByIdHash } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
-        const { storeVersionedObject } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+        const { getObjectByIdHash } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
+        const { storeVersionedObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
 
         // Get the subject by IdHash
         const result = await getObjectByIdHash(subjectIdHash as SHA256IdHash<Subject>);
@@ -200,8 +200,8 @@ export class SubjectsPlan {
      * Add a memory to a subject's memories array
      */
     async addMemoryToSubject(subjectIdHash: string, memoryIdHash: string): Promise<void> {
-        const { getObjectByIdHash } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
-        const { storeVersionedObject } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+        const { getObjectByIdHash } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
+        const { storeVersionedObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
 
         // Get the subject by IdHash
         const result = await getObjectByIdHash(subjectIdHash as SHA256IdHash<Subject>);

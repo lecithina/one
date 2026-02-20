@@ -5,7 +5,7 @@
  * This allows clients to reconnect after pairing and get a properly authenticated connection.
  */
 
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js'
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js'
 const MessageBus = createMessageBus('DirectSocketSpare')
 
 class DirectSocketSpareConnections {

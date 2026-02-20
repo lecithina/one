@@ -9,8 +9,8 @@
  * - SomeonePlan wraps operations with storyFactory.recordExecution() (creates Assembly)
  */
 
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js'
-import type { Person, OneObjectTypes } from '@refinio/one.core-exp/lib/recipes.js'
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js'
+import type { Person, OneObjectTypes } from '@refinio/one.core/lib/recipes.js'
 import type { StoryFactory, ExecutionMetadata, ExecutionResult, OperationResult, Plan } from '@refinio/api/plan-system'
 
 // Types for Someone and Profile (from one.models recipes)

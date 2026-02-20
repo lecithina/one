@@ -22,11 +22,11 @@
     "test:watch": "vitest --watch"
   },
   "peerDependencies": {
-    "@refinio/one.core-exp": "*",
+    "@refinio/one.core": "*",
     "@refinio/api": "*"
   },
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
     "@refinio/api": "workspace:*",
     "typescript": "catalog:",
     "vitest": "catalog:",

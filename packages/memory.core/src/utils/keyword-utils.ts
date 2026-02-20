@@ -5,7 +5,7 @@
  * memory.core needs to create keywords, but lama.core depends on memory.core.
  */
 
-import { storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import { storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
 
 /**
  * Create a Keyword object using ONE.core versioned storage

@@ -8,8 +8,8 @@
  * Implements Phase 2 (Handler Layer) for spec 015-keyword-detail-preview
  */
 
-import { getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import { getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { Keyword } from '../one-ai/types/Keyword.js';
 import type { Subject } from '../one-ai/types/Subject.js';
 

@@ -1,4 +1,4 @@
-import type { ChannelManager } from '@refinio/one.models-exp/lib/models/index.js';
+import type { ChannelManager } from '@refinio/one.models/lib/models/index.js';
 import type { Subject } from '../types/Subject.js';
 import type { Keyword } from '../types/Keyword.js';
 
@@ -87,8 +87,8 @@ export default class TopicAnalysisRoom {
         }
 
         // Import calculateIdHashOfObj to compute idHash from ID properties
-        const { calculateIdHashOfObj } = await import('@refinio/one.core-exp/lib/util/object.js');
-        const { getObjectByIdHash } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+        const { calculateIdHashOfObj } = await import('@refinio/one.core/lib/util/object.js');
+        const { getObjectByIdHash } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
 
         // Collect unique subject idHashes from channel entries
         const subjectIdHashes = new Set<string>();

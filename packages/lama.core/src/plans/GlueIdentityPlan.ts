@@ -6,10 +6,10 @@
  * browser (direct ONE.core) environments.
  */
 
-import type {SignKeyPair, PublicSignKey, SecretSignKey} from '@refinio/one.core-exp/lib/crypto/sign.js';
-import type {SHA256IdHash, SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type {Person, Keys} from '@refinio/one.core-exp/lib/recipes.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
+import type {SignKeyPair, PublicSignKey, SecretSignKey} from '@refinio/one.core/lib/crypto/sign.js';
+import type {SHA256IdHash, SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {Person, Keys} from '@refinio/one.core/lib/recipes.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
 
 // ---------------------------------------------------------------------------
 // Dependency types

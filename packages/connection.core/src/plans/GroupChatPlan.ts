@@ -16,8 +16,8 @@
  * See: connection.core/docs/GROUP-CHAT-CERTIFICATE-FLOW.md
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person, Group, HashGroup } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person, Group, HashGroup } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * Dependencies injected from platform for group chat operations
@@ -342,8 +342,8 @@ export class GroupChatPlan {
     const hashGroupHash = hashGroupResult.hash as SHA256Hash<HashGroup<Person>>;
 
     // Grant access to the HashGroup object itself so it can sync via CHUM
-    const {createAccess} = await import('@refinio/one.core-exp/lib/access.js');
-    const {SET_ACCESS_MODE} = await import('@refinio/one.core-exp/lib/storage-base-common.js');
+    const {createAccess} = await import('@refinio/one.core/lib/access.js');
+    const {SET_ACCESS_MODE} = await import('@refinio/one.core/lib/storage-base-common.js');
     await createAccess([{
       object: hashGroupHash,
       person: [],

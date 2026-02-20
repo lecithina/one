@@ -3,8 +3,8 @@
  * Handles persistence and indexing of Keyword objects using ONE.core versioned storage
  */
 
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import { createKeyword, normalizeKeywordTerm, getWeight } from '../models/Keyword.js';
 import type { Keyword } from '../types/Keyword.js';
 import type { Subject } from '../types/Subject.js';

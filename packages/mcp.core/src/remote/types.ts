@@ -3,7 +3,7 @@
  * Types for MCP communication over chat protocol
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 /**
  * MCPSupply - Node.js user offers MCP service in a chat

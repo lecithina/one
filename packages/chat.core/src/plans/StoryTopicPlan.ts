@@ -14,10 +14,10 @@
  * @see docs/designs/STORY-CUBE-CHAT-ARCHITECTURE.md
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person, HashGroup } from '@refinio/one.core-exp/lib/recipes.js';
-import type { VersionedObjectResult } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person, HashGroup } from '@refinio/one.core/lib/recipes.js';
+import type { VersionedObjectResult } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
 
 /**
  * StoryFactory interface from refinio.api
@@ -240,8 +240,8 @@ export class StoryTopicPlan {
                 const participantsHash = hashGroupResult.hash as SHA256Hash<HashGroup<Person>>;
 
                 // Grant access to the HashGroup object itself so it can sync via CHUM
-                const {createAccess} = await import('@refinio/one.core-exp/lib/access.js');
-                const {SET_ACCESS_MODE} = await import('@refinio/one.core-exp/lib/storage-base-common.js');
+                const {createAccess} = await import('@refinio/one.core/lib/access.js');
+                const {SET_ACCESS_MODE} = await import('@refinio/one.core/lib/storage-base-common.js');
                 await createAccess([{
                     object: participantsHash,
                     person: [],

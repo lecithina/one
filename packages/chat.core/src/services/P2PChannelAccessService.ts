@@ -1,5 +1,5 @@
-import { createAccess } from '@refinio/one.core-exp/lib/access.js'
-import { SET_ACCESS_MODE } from '@refinio/one.core-exp/lib/storage-base-common.js'
+import { createAccess } from '@refinio/one.core/lib/access.js'
+import { SET_ACCESS_MODE } from '@refinio/one.core/lib/storage-base-common.js'
 
 /**
  * Grant HashGroup-based access to a P2P channel

@@ -7,7 +7,7 @@
  * Identity field: messageId (one trace per message)
  */
 
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * Context injection details - subjects pulled from memory/other topics

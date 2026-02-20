@@ -12,7 +12,7 @@
  * Storage is injected at runtime - cube.core has no runtime dependencies.
  */
 
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 import type {DimensionState, DimensionStateReference, SerializableDimension} from '../types/CubeTypes.js';
 
 /**

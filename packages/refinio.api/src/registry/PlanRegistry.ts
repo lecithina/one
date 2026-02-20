@@ -16,8 +16,8 @@
  * that can be invoked through various transports.
  */
 
-import type { SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Instance } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Instance } from '@refinio/one.core/lib/recipes.js';
 
 export interface Plan {
   // Plans are classes with async methods

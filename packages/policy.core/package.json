@@ -38,12 +38,12 @@
     "test:watch": "vitest"
   },
   "peerDependencies": {
-    "@refinio/one.core-exp": "*",
-    "@refinio/one.models-exp": "*"
+    "@refinio/one.core": "*",
+    "@refinio/one.models": "*"
   },
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
-    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
+    "@refinio/one.models": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

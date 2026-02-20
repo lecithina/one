@@ -3,11 +3,11 @@
  * Based on reference/lama.electron/main/core/contact-creation-proper.js
  */
 
-import ProfileModel from '@refinio/one.models-exp/lib/models/Leute/ProfileModel.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import { ensureIdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { getObjectByIdHash, storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import ProfileModel from '@refinio/one.models/lib/models/Leute/ProfileModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import { ensureIdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { getObjectByIdHash, storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 export interface ProfileOptions {
     displayName?: string;

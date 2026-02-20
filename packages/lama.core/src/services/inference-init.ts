@@ -16,7 +16,7 @@
  *   });
  */
 
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 import type { ServerConfig, InferenceCapability, InferenceServer, ServerType } from './inference-types.js';
 import { getServerRegistry, registerServer } from './server-registry.js';
 import { discoverOllamaServers, probeAllServers, startHealthChecks } from './server-discovery.js';

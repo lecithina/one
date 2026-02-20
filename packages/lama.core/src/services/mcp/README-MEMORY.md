@@ -173,8 +173,8 @@ In your platform (e.g., lama.electron):
 ```typescript
 import { FileStorageService, SubjectHandler } from '@memory/core';
 import { MemoryHandler } from '@lama/core/handlers/MemoryHandler.js';
-import { implode } from '@refinio/one.core-exp/lib/microdata-imploder.js';
-import { explode } from '@refinio/one.core-exp/lib/microdata-exploder.js';
+import { implode } from '@refinio/one.core/lib/microdata-imploder.js';
+import { explode } from '@refinio/one.core/lib/microdata-exploder.js';
 
 // Configure storage path
 const storagePath = path.join(app.getPath('userData'), 'memory');

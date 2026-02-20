@@ -5,8 +5,8 @@
  * Revocation is achieved by posting a new version with expiresAt in the past.
  */
 
-import type { Recipe, Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { Recipe, Person } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { TrustLevel, CertificateId } from '../types/filter-types.js';
 
 /**

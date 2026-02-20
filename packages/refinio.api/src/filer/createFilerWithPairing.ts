@@ -4,15 +4,15 @@
  * Creates a root filesystem with all subdirectories like Replicant does.
  */
 
-import type { IFileSystem } from '@refinio/one.models-exp/lib/fileSystems/IFileSystem.js';
-import type ConnectionsModel from '@refinio/one.models-exp/lib/models/ConnectionsModel.js';
-import type JournalModel from '@refinio/one.models-exp/lib/models/JournalModel.js';
-import type QuestionnaireModel from '@refinio/one.models-exp/lib/models/QuestionnaireModel.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import type IoMManager from '@refinio/one.models-exp/lib/models/IoM/IoMManager.js';
-import type Notifications from '@refinio/one.models-exp/lib/models/Notifications.js';
+import type { IFileSystem } from '@refinio/one.models/lib/fileSystems/IFileSystem.js';
+import type ConnectionsModel from '@refinio/one.models/lib/models/ConnectionsModel.js';
+import type JournalModel from '@refinio/one.models/lib/models/JournalModel.js';
+import type QuestionnaireModel from '@refinio/one.models/lib/models/QuestionnaireModel.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import type IoMManager from '@refinio/one.models/lib/models/IoM/IoMManager.js';
+import type Notifications from '@refinio/one.models/lib/models/Notifications.js';
 
 export interface FilerModels {
     leuteModel: LeuteModel;
@@ -46,15 +46,15 @@ export interface FilerModels {
  */
 export async function createCompleteFiler(models: FilerModels): Promise<IFileSystem> {
     // Import all required filesystem classes
-    const { default: TemporaryFileSystem } = await import('@refinio/one.models-exp/lib/fileSystems/TemporaryFileSystem.js');
-    const { default: ChatFileSystem } = await import('@refinio/one.models-exp/lib/fileSystems/ChatFileSystem.js');
-    const { default: DebugFileSystem } = await import('@refinio/one.models-exp/lib/fileSystems/DebugFileSystem.js');
-    const { default: PairingFileSystem } = await import('@refinio/one.models-exp/lib/fileSystems/PairingFileSystem.js');
-    const { default: ObjectsFileSystem } = await import('@refinio/one.models-exp/lib/fileSystems/ObjectsFileSystem.js');
-    const { default: TypesFileSystem } = await import('@refinio/one.models-exp/lib/fileSystems/TypesFileSystem.js');
-    const { default: ProfilesFileSystem } = await import('@refinio/one.models-exp/lib/fileSystems/ProfilesFileSystem.js');
-    const { default: JournalFileSystem } = await import('@refinio/one.models-exp/lib/fileSystems/JournalFileSystem.js');
-    const { default: QuestionnairesFileSystem } = await import('@refinio/one.models-exp/lib/fileSystems/QuestionnairesFileSystem.js');
+    const { default: TemporaryFileSystem } = await import('@refinio/one.models/lib/fileSystems/TemporaryFileSystem.js');
+    const { default: ChatFileSystem } = await import('@refinio/one.models/lib/fileSystems/ChatFileSystem.js');
+    const { default: DebugFileSystem } = await import('@refinio/one.models/lib/fileSystems/DebugFileSystem.js');
+    const { default: PairingFileSystem } = await import('@refinio/one.models/lib/fileSystems/PairingFileSystem.js');
+    const { default: ObjectsFileSystem } = await import('@refinio/one.models/lib/fileSystems/ObjectsFileSystem.js');
+    const { default: TypesFileSystem } = await import('@refinio/one.models/lib/fileSystems/TypesFileSystem.js');
+    const { default: ProfilesFileSystem } = await import('@refinio/one.models/lib/fileSystems/ProfilesFileSystem.js');
+    const { default: JournalFileSystem } = await import('@refinio/one.models/lib/fileSystems/JournalFileSystem.js');
+    const { default: QuestionnairesFileSystem } = await import('@refinio/one.models/lib/fileSystems/QuestionnairesFileSystem.js');
 
     // Create all filesystem instances (matching Filer.ts:102-127)
     const chatFileSystem = new ChatFileSystem(

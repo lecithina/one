@@ -149,12 +149,12 @@ importers:
       '@refinio/cube.core':
         specifier: workspace:*
         version: link:../cube.core
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.11
@@ -177,12 +177,12 @@ importers:
         specifier: 'catalog:'
         version: 1.5.4
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.11
@@ -201,12 +201,12 @@ importers:
       '@refinio/api':
         specifier: workspace:*
         version: link:../refinio.api
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@types/chai':
         specifier: 'catalog:'
         version: 4.3.20
@@ -234,12 +234,12 @@ importers:
 
   packages/chat.media:
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.11
@@ -281,12 +281,12 @@ importers:
       '@refinio/api':
         specifier: workspace:*
         version: link:../refinio.api
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@refinio/transport.core':
         specifier: workspace:*
         version: link:../transport.core
@@ -359,9 +359,9 @@ importers:
       '@refinio/api':
         specifier: workspace:*
         version: link:../refinio.api
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.11
@@ -377,12 +377,12 @@ importers:
       '@refinio/meaning.core':
         specifier: workspace:*
         version: link:../meaning.core
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@types/chai':
         specifier: 'catalog:'
         version: 4.3.20
@@ -407,9 +407,9 @@ importers:
 
   packages/cube.space:
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       '@types/chai':
         specifier: 'catalog:'
         version: 4.3.20
@@ -434,9 +434,9 @@ importers:
 
   packages/cube.time:
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       '@types/chai':
         specifier: 'catalog:'
         version: 4.3.20
@@ -461,15 +461,15 @@ importers:
 
   packages/device.core:
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       '@refinio/one.discovery':
         specifier: workspace:*
         version: link:../one.discovery
-      '@refinio/one.models-exp':
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@refinio/trust.core':
         specifier: workspace:*
         version: link:../trust.core
@@ -531,15 +531,15 @@ importers:
       '@refinio/memory.core':
         specifier: workspace:*
         version: link:../memory.core
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       '@refinio/one.knowledge':
         specifier: workspace:*
         version: link:../one.knowledge
-      '@refinio/one.models-exp':
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@refinio/rss.core':
         specifier: workspace:*
         version: link:../rss.core
@@ -700,9 +700,9 @@ importers:
       '@refinio/local.core':
         specifier: workspace:*
         version: link:../local.core
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       '@refinio/one.knowledge':
         specifier: workspace:*
         version: link:../one.knowledge
@@ -783,9 +783,9 @@ importers:
       '@refinio/memory.core':
         specifier: workspace:*
         version: link:../memory.core
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.11
@@ -795,9 +795,9 @@ importers:
 
   packages/meaning.core:
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       '@types/chai':
         specifier: 'catalog:'
         version: 4.3.20
@@ -828,14 +828,14 @@ importers:
       '@refinio/meaning.core':
         specifier: workspace:*
         version: link:../meaning.core
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
 
-  packages/one.core-exp:
+  packages/one.core:
     dependencies:
       base64-js:
         specifier: '*'
@@ -922,12 +922,12 @@ importers:
 
   packages/one.discovery:
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.11
@@ -940,12 +940,12 @@ importers:
 
   packages/one.knowledge:
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.11
@@ -956,7 +956,7 @@ importers:
         specifier: 'catalog:'
         version: 3.2.4(@types/debug@4.1.12)(@types/node@22.19.11)(terser@5.44.1)(yaml@2.8.1)
 
-  packages/one.models-exp:
+  packages/one.models:
     dependencies:
       base64-js:
         specifier: ^1.5.1
@@ -977,9 +977,9 @@ importers:
         specifier: ^8.18.0
         version: 8.18.3(bufferutil@4.0.9)(utf-8-validate@6.0.5)
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       '@types/chai':
         specifier: ^5.2.3
         version: 5.2.3
@@ -1073,9 +1073,9 @@ importers:
       '@refinio/api':
         specifier: workspace:*
         version: link:../refinio.api
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       typescript:
         specifier: 'catalog:'
         version: 5.7.3
@@ -1085,12 +1085,12 @@ importers:
 
   packages/policy.core:
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.11
@@ -1119,15 +1119,15 @@ importers:
         specifier: 'catalog:'
         version: 4.22.1
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       '@refinio/one.discovery':
         specifier: workspace:*
         version: link:../one.discovery
-      '@refinio/one.models-exp':
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@refinio/trust.abac':
         specifier: workspace:*
         version: link:../trust.abac
@@ -1181,12 +1181,12 @@ importers:
         specifier: '>=17.0.0'
         version: 19.2.4
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@types/react':
         specifier: 'catalog:'
         version: 19.1.10
@@ -1196,9 +1196,9 @@ importers:
 
   packages/sync.core:
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
+        version: link:../one.core
       '@refinio/trust.core':
         specifier: workspace:*
         version: link:../trust.core
@@ -1254,12 +1254,12 @@ importers:
 
   packages/trust.abac:
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@refinio/trust.core':
         specifier: workspace:*
         version: link:../trust.core
@@ -1272,12 +1272,12 @@ importers:
 
   packages/trust.core:
     devDependencies:
-      '@refinio/one.core-exp':
+      '@refinio/one.core':
         specifier: workspace:*
-        version: link:../one.core-exp
-      '@refinio/one.models-exp':
+        version: link:../one.core
+      '@refinio/one.models':
         specifier: workspace:*
-        version: link:../one.models-exp
+        version: link:../one.models
       '@types/chai-as-promised':
         specifier: 'catalog:'
         version: 8.0.2

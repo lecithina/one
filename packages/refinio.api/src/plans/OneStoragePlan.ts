@@ -9,24 +9,24 @@ import {
   storeVersionedObject,
   getObjectByIdHash,
   getCurrentVersion
-} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+} from '@refinio/one.core/lib/storage-versioned-objects.js';
 import {
   storeUnversionedObject,
   getObject
-} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {
   storeArrayBufferAsBlob,
   readBlobAsArrayBuffer
-} from '@refinio/one.core-exp/lib/storage-blob.js';
+} from '@refinio/one.core/lib/storage-blob.js';
 import type {
   SHA256Hash,
   SHA256IdHash
-} from '@refinio/one.core-exp/lib/util/type-checks.js';
+} from '@refinio/one.core/lib/util/type-checks.js';
 import type {
   OneVersionedObjectTypes,
   OneUnversionedObjectTypes,
   BLOB
-} from '@refinio/one.core-exp/lib/recipes.js';
+} from '@refinio/one.core/lib/recipes.js';
 
 /**
  * ONE Storage Plan

@@ -12,16 +12,16 @@
  * - Trust chains exportable as VCs
  */
 
-import { Model } from '@refinio/one.models-exp/lib/models/Model.js';
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
-import { StateMachine } from '@refinio/one.models-exp/lib/misc/StateMachine.js';
-import { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type TrustedKeysManager from '@refinio/one.models-exp/lib/models/Leute/TrustedKeysManager.js';
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { getOnlyLatestReferencingObjsHashAndId } from '@refinio/one.core-exp/lib/reverse-map-query.js';
+import { Model } from '@refinio/one.models/lib/models/Model.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
+import { StateMachine } from '@refinio/one.models/lib/misc/StateMachine.js';
+import { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type TrustedKeysManager from '@refinio/one.models/lib/models/Leute/TrustedKeysManager.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { getOnlyLatestReferencingObjsHashAndId } from '@refinio/one.core/lib/reverse-map-query.js';
 import {
     TRUST_LEVEL_ORDER,
     DEFAULT_ROLE_CONFIG,
@@ -39,7 +39,7 @@ import type { RoleConfig, RoleAssignment, DefaultRole, GlueProfileVerification, 
 import type { TrustRelationship } from '../recipes/TrustRelationship.js';
 import type { TrustDelegate } from '../recipes/TrustDelegate.js';
 import type { TrustDowngradeNotification } from '../recipes/TrustDowngradeNotification.js';
-import type { SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
 
 /**
  * StoryFactory interface for Assembly integration.
@@ -1971,9 +1971,9 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
     ): Promise<{ secretKey: string, publicKey: string }> {
         console.log('[TrustModel] Getting device credentials from secure keychain');
 
-        const { getLocalInstanceOfPerson } = await import('@refinio/one.models-exp/lib/misc/instance.js');
-        const { getObject } = await import('@refinio/one.core-exp/lib/storage-unversioned-objects.js');
-        const { getDefaultKeys } = await import('@refinio/one.core-exp/lib/keychain/keychain.js');
+        const { getLocalInstanceOfPerson } = await import('@refinio/one.models/lib/misc/instance.js');
+        const { getObject } = await import('@refinio/one.core/lib/storage-unversioned-objects.js');
+        const { getDefaultKeys } = await import('@refinio/one.core/lib/keychain/keychain.js');
 
         const defaultInstance = await getLocalInstanceOfPerson(personId);
         const keysHash = await getDefaultKeys(defaultInstance);
@@ -1997,7 +1997,7 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
      * Get crypto API for signing operations
      */
     public async getCryptoApi(personId: SHA256IdHash<Person>): Promise<any> {
-        const { createCryptoApiFromDefaultKeys } = await import('@refinio/one.core-exp/lib/keychain/keychain.js');
+        const { createCryptoApiFromDefaultKeys } = await import('@refinio/one.core/lib/keychain/keychain.js');
 
         console.log('🔑 [KEY_DEBUG] TrustModel.getCryptoApi() - PersonId:', personId);
 
@@ -2054,7 +2054,7 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
     private async getTopicAccessGroup(topicId: string): Promise<string | undefined> {
         try {
             // Import ONE.models APIs
-            const { getIdObject } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+            const { getIdObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
 
             // Try to get the Topic object to find its access control Group
             // Topics are versioned objects identified by their ID

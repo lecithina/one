@@ -14,7 +14,7 @@
  * Reverse Maps: LocationNode → CubeObject (for objects in this cell)
  */
 
-import type {Recipe} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Recipe} from '@refinio/one.core/lib/recipes.js';
 
 export const LocationNodeRecipe: Recipe = {
     $type$: 'Recipe',

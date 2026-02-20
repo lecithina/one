@@ -9,19 +9,19 @@
  * Events are emitted via OEvent for platform-specific UI integration.
  */
 import type { Module } from '@refinio/api';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 
 // ONE.core storage imports
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getObject, storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { getInstanceOwnerIdHash } from '@refinio/one.core-exp/lib/instance.js';
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getObject, storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { getInstanceOwnerIdHash } from '@refinio/one.core/lib/instance.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
 // chat.baileys imports
 import { BaileysClient } from '@refinio/chat.baileys/services/BaileysClient.js';
 import { BaileysAuthService, type AuthServiceDeps } from '@refinio/chat.baileys/services/BaileysAuthService.js';

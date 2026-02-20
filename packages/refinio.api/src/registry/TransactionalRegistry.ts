@@ -25,8 +25,8 @@
  * ```
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Instance } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Instance } from '@refinio/one.core/lib/recipes.js';
 import type { PlanRegistry, ExecutionResult } from './PlanRegistry.js';
 
 // Transaction API stubs — one.core doesn't have a transaction module yet.

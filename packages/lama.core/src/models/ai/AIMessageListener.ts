@@ -11,12 +11,12 @@
  * one event per action. The legacy path retains minimal guards.
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
 import type { AIAssistantPlan } from '../../plans/AIAssistantPlan.js';
 import { traceAISync } from '../../services/trace-service.js';
 import type { SyncEventBus, MessageEvent, Unsubscribe } from '@refinio/sync.core';

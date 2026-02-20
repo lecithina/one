@@ -6,8 +6,8 @@
  * Local-only - never syncs.
  */
 
-import type { Recipe, Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { Recipe, Person } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { TrustLevel } from '../types/filter-types.js';
 import { trustLevelMeetsDemand } from '../types/filter-types.js';
 

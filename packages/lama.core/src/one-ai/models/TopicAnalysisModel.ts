@@ -1,19 +1,19 @@
-import type { ChannelManager } from '@refinio/one.models-exp/lib/models/index.js';
+import type { ChannelManager } from '@refinio/one.models/lib/models/index.js';
 /**
  * TopicAnalysisModel - ONE.core Model for topic analysis functionality
  * Following one.leute patterns for proper Model integration
  */
 
-import { Model } from '@refinio/one.models-exp/lib/models/Model.js';
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { getOnlyLatestReferencingObjsHashAndId } from '@refinio/one.core-exp/lib/reverse-map-query.js';
-import { getInstanceOwnerIdHash } from '@refinio/one.core-exp/lib/instance.js';
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
-import type { OneObjectTypes } from '@refinio/one.core-exp/lib/recipes.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { Model } from '@refinio/one.models/lib/models/Model.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { getOnlyLatestReferencingObjsHashAndId } from '@refinio/one.core/lib/reverse-map-query.js';
+import { getInstanceOwnerIdHash } from '@refinio/one.core/lib/instance.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
+import type { OneObjectTypes } from '@refinio/one.core/lib/recipes.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 import TopicAnalysisRoom from './TopicAnalysisRoom.js';
 import type { Subject } from '../types/Subject.js';
 import type { Keyword } from '../types/Keyword.js';

@@ -17,8 +17,8 @@
     "baseUrl": "."
   },
   "include": [
-    "node_modules/@refinio/one.models-exp/@OneObjectInterfaces.d.ts",
-    "node_modules/@refinio/one.core-exp/@OneObjectInterfaces.d.ts",
+    "node_modules/@refinio/one.models/@OneObjectInterfaces.d.ts",
+    "node_modules/@refinio/one.core/@OneObjectInterfaces.d.ts",
     "src/**/*"
   ],
   "exclude": [

@@ -26,10 +26,10 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@refinio/one.core-exp": "*"
+    "@refinio/one.core": "*"
   },
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
     "@types/chai": "catalog:",
     "@types/mocha": "catalog:",
     "@types/node": "catalog:",

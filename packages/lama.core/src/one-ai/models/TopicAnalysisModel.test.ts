@@ -15,22 +15,22 @@ const { mockCreateOrUpdateSubject } = vi.hoisted(() => ({
 }))
 
 // Mock ONE.core modules before importing TopicAnalysisModel
-vi.mock('@refinio/one.core-exp/lib/storage-versioned-objects.js', () => ({
+vi.mock('@refinio/one.core/lib/storage-versioned-objects.js', () => ({
   storeVersionedObject: vi.fn().mockResolvedValue({ idHash: 'mock-id-hash', hash: 'mock-hash' }),
   getObjectByIdHash: vi.fn().mockResolvedValue({ obj: {} })
 }))
 
-vi.mock('@refinio/one.core-exp/lib/util/object.js', () => ({
+vi.mock('@refinio/one.core/lib/util/object.js', () => ({
   calculateIdHashOfObj: vi.fn().mockResolvedValue('calculated-id-hash')
 }))
 
-vi.mock('@refinio/one.core-exp/lib/message-bus.js', () => ({
+vi.mock('@refinio/one.core/lib/message-bus.js', () => ({
   createMessageBus: vi.fn().mockReturnValue({
     send: vi.fn()
   })
 }))
 
-vi.mock('@refinio/one.core-exp/lib/instance.js', () => ({
+vi.mock('@refinio/one.core/lib/instance.js', () => ({
   getInstanceOwnerIdHash: vi.fn().mockReturnValue('owner-id-hash')
 }))
 

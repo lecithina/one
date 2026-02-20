@@ -9,12 +9,12 @@ Migrate 32 packages from the lama monorepo (`/home/arne/Documents/repos/github/r
 
 ## Key Decisions
 
-1. **Naming:** Keep original `@refinio/` names for all new packages. Only `one.core-exp` and `one.models-exp` retain their `-exp` suffix.
+1. **Naming:** Keep original `@refinio/` names for all new packages. Only `one.core` and `one.models` retain their `-exp` suffix.
 2. **Internal dependencies:** All internal references use `peerDependencies: { "@refinio/pkg": "*" }` + `devDependencies: { "@refinio/pkg": "workspace:*" }`. This rule applies to ALL packages in the repo.
-3. **one.core/one.models references:** New packages referencing one.core or one.models must use `@refinio/one.core-exp` and `@refinio/one.models-exp`.
+3. **one.core/one.models references:** New packages referencing one.core or one.models must use `@refinio/one.core` and `@refinio/one.models`.
 4. **Publishing:** New packages are `"private": true`. No publish workflow changes.
 5. **Catalogs:** Set up pnpm catalog for shared dependency versions (typescript, vitest, etc.).
-6. **Foundation update:** Rebase one.core-exp and one.models-exp on latest lama submodule content, auto-resolving conflicts preferring lama.
+6. **Foundation update:** Rebase one.core and one.models on latest lama submodule content, auto-resolving conflicts preferring lama.
 7. **One commit per package.**
 
 ## Migration Order
@@ -24,8 +24,8 @@ Migrate 32 packages from the lama monorepo (`/home/arne/Documents/repos/github/r
 - Update CLAUDE.md with internal dependency rule
 
 ### Phase 1: Foundation Rebase
-- Rebase `one.core-exp` on latest lama `one.core` submodule
-- Rebase `one.models-exp` on latest lama `one.models` submodule
+- Rebase `one.core` on latest lama `one.core` submodule
+- Rebase `one.models` on latest lama `one.models` submodule
 - Verify `pnpm install && pnpm build`
 
 ### Phase 2: Layer 0 (no internal deps)
@@ -33,13 +33,13 @@ Migrate 32 packages from the lama monorepo (`/home/arne/Documents/repos/github/r
 - `transport.core`
 - `connection.btle`
 
-### Phase 3: Layer 1 (depends on one.core-exp only)
+### Phase 3: Layer 1 (depends on one.core only)
 - `meaning.core`
 - `cube.space`
 - `cube.time`
 - `contact.core`
 
-### Phase 4: Layer 2 (depends on one.core-exp + one.models-exp)
+### Phase 4: Layer 2 (depends on one.core + one.models)
 - `trust.core`
 - `policy.core`
 - `chat.media`
@@ -80,8 +80,8 @@ For each package:
    - Add `publishConfig` with GitHub Packages registry
    - Update `repository.directory`
    - Convert internal deps to peer+dev pattern
-   - Replace `@refinio/one.core` → `@refinio/one.core-exp`
-   - Replace `@refinio/one.models` → `@refinio/one.models-exp`
+   - Replace `@refinio/one.core` → `@refinio/one.core`
+   - Replace `@refinio/one.models` → `@refinio/one.models`
    - Resolve `catalog:` references to concrete versions
    - Ensure proper `exports` field
 3. Update `turbo.json` to include any package-specific build tasks

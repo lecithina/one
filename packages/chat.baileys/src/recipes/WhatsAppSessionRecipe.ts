@@ -5,7 +5,7 @@
  * Allows reconnecting to WhatsApp without re-scanning QR code.
  */
 
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * WhatsAppSession interface

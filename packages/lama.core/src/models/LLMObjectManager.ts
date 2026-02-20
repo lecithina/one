@@ -7,9 +7,9 @@
  * Works on both Node.js and browser platforms through ONE.core abstractions.
  */
 
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { ensureIdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import { ensureIdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 
 // Import LLM from @OneObjectInterfaces for consistency
 import type { LLM, LLMCapabilities } from '@OneObjectInterfaces';

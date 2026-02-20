@@ -27,15 +27,15 @@
     "directory": "packages/chat.core"
   },
   "peerDependencies": {
-    "@refinio/one.core-exp": "*",
-    "@refinio/one.models-exp": "*",
+    "@refinio/one.core": "*",
+    "@refinio/one.models": "*",
     "@refinio/api": "*"
   },
   "author": "lama.one Team",
   "license": "MIT",
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
-    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
+    "@refinio/one.models": "workspace:*",
     "@refinio/api": "workspace:*",
     "@types/chai": "catalog:",
     "@types/chai-as-promised": "catalog:",

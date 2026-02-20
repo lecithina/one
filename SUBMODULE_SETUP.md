@@ -53,8 +53,8 @@ Edit `packages/my-app/package.json`:
 {
   "name": "@myorg/my-app",
   "dependencies": {
-    "@refinio/one.core-exp": "link:../../submodules/one-experimental/packages/one.core-exp",
-    "@refinio/one.models-exp": "link:../../submodules/one-experimental/packages/one.models-exp",
+    "@refinio/one.core": "link:../../submodules/one-experimental/packages/one.core",
+    "@refinio/one.models": "link:../../submodules/one-experimental/packages/one.models",
     "@refinio/chat.core": "link:../../submodules/one-experimental/packages/chat.core",
     "@refinio/lama.core": "link:../../submodules/one-experimental/packages/lama.core"
   }
@@ -135,8 +135,8 @@ All packages use the `@refinio/` scope. Reference them by their directory name u
 
 | Package | Directory | Description |
 |---------|-----------|-------------|
-| `@refinio/one.core-exp` | `one.core-exp` | Decentralized object storage and synchronization |
-| `@refinio/one.models-exp` | `one.models-exp` | Domain models and infrastructure |
+| `@refinio/one.core` | `one.core` | Decentralized object storage and synchronization |
+| `@refinio/one.models` | `one.models` | Domain models and infrastructure |
 | `@refinio/api` | `refinio.api` | Instance-based API server with QUICVC transport |
 | `@refinio/assembly.core` | `assembly.core` | Assembly/story tracking |
 | `@refinio/chat.baileys` | `chat.baileys` | WhatsApp integration via Baileys |

@@ -8,7 +8,7 @@
 import type { MemoryPlanInterface } from '@refinio/memory.core';
 import type TopicAnalysisModel from '../one-ai/models/TopicAnalysisModel.js';
 import type { ChatMemoryService } from '@refinio/memory.core';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
 
 // Embedding provider interface (matches meaning.core and lama.core providers)
 interface EmbeddingProvider {

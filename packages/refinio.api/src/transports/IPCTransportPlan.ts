@@ -18,8 +18,8 @@ import type { TransportConfig } from '../TransportPlan.js';
 import type { PlanRegistry } from '../PlanRegistry.js';
 import type { AuthContext } from '../types/context.js';
 import { UnauthorizedError } from '../errors.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * IPC transport configuration

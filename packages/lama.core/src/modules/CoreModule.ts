@@ -1,17 +1,17 @@
-import LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import PropertyTreeStore from '@refinio/one.models-exp/lib/models/SettingsModel.js';
-import GroupModel from '@refinio/one.models-exp/lib/models/Leute/GroupModel.js';
-import { objectEvents } from '@refinio/one.models-exp/lib/misc/ObjectEventDispatcher.js';
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
+import LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import PropertyTreeStore from '@refinio/one.models/lib/models/SettingsModel.js';
+import GroupModel from '@refinio/one.models/lib/models/Leute/GroupModel.js';
+import { objectEvents } from '@refinio/one.models/lib/misc/ObjectEventDispatcher.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
 import type { Module } from '@refinio/api';
 import { planRegistry } from '@refinio/api/registry';
 import { initializePlanObjectManager, registerStandardPlans } from '@refinio/api/plan-system';
-import { storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getInstanceOwnerIdHash, getInstanceOwnerEmail } from '@refinio/one.core-exp/lib/instance.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
+import { storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getInstanceOwnerIdHash, getInstanceOwnerEmail } from '@refinio/one.core/lib/instance.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
 import type { TopicDimension } from '../dimensions/TopicDimension.js';
 
 // IoM group name constant (same as IoMManager.IoMGroupName)

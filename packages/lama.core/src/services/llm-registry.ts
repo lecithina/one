@@ -11,9 +11,9 @@
  * - No identity coupling (no leuteModel, no channels)
  */
 
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
 import type { LLM } from '@OneObjectInterfaces';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 
 const MessageBus = createMessageBus('LLMRegistry');
 

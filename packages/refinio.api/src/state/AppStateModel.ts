@@ -1,9 +1,9 @@
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { createAccess } from '@refinio/one.core-exp/lib/access.js';
-import { SET_ACCESS_MODE } from '@refinio/one.core-exp/lib/storage-base-common.js';
-import { getObjectWithType } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { createAccess } from '@refinio/one.core/lib/access.js';
+import { SET_ACCESS_MODE } from '@refinio/one.core/lib/storage-base-common.js';
+import { getObjectWithType } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
 import type { StateEntry, AppStateJournal } from './AppStateRecipes.js';
 
 /**

@@ -13,7 +13,7 @@
  *    - storyRef = storyIdHash (reference to the Story documenting this change)
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { Story, Plan, Assembly } from '../types/Assembly.js';
 
 export interface StoryFactory {

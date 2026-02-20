@@ -12,8 +12,8 @@
  * Triggered automatically on memory creation/update.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 import type { Memory } from '../types/Memory.js';
 import type { MemoryExportPlan, ExportOptions } from './MemoryExportPlan.js';
 

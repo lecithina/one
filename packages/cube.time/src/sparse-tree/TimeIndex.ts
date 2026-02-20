@@ -4,8 +4,8 @@
  * Provides methods to find, create, and traverse the temporal tree.
  */
 
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import {getAllEntries} from '@refinio/one.core-exp/lib/reverse-map-query.js';
+import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import {getAllEntries} from '@refinio/one.core/lib/reverse-map-query.js';
 import type {TimeNode, TimeSpec, TimeRange, TimeGranularity} from '../types/TimeTypes.js';
 import {timestampToTimeSpec, getDayOfYear} from '../types/TimeTypes.js';
 import {createTimeNode, getParentSpec, loadTimeNode, matchesTimeNode} from './TimeNode.js';

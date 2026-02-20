@@ -3,13 +3,13 @@
  * Platform-agnostic - works in both browser and Node.js
  */
 
-import ProfileModel from '@refinio/one.models-exp/lib/models/Leute/ProfileModel.js';
-import SomeoneModel from '@refinio/one.models-exp/lib/models/Leute/SomeoneModel.js';
-import LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import { ensureIdHash, type SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import ProfileModel from '@refinio/one.models/lib/models/Leute/ProfileModel.js';
+import SomeoneModel from '@refinio/one.models/lib/models/Leute/SomeoneModel.js';
+import LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import { ensureIdHash, type SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
 
 /**
  * Track profiles we've already attempted to process to prevent infinite loops
@@ -73,7 +73,7 @@ export async function createProfileAndSomeoneForPerson(
 
         // 3. Add to contacts list (idempotent) - manual update to avoid frozen object error
         console.log('[ContactCreation]   ├─ Adding to contacts list...');
-        const { getObjectByIdHash } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+        const { getObjectByIdHash } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
 
         const leuteIdHash = await calculateIdHashOfObj({
             $type$: 'Leute',
@@ -193,7 +193,7 @@ export async function handleReceivedProfile(
 
     // Store to ensure vheads exist (CHUM sends object data but not version nodes)
     console.log('[ContactCreation] Creating Someone for Profile from CHUM/external source...');
-    const { storeVersionedObject } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+    const { storeVersionedObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
     const storedResult = await storeVersionedObject(profileData);
     console.log('[ContactCreation] Stored Profile via CHUM - hash:', storedResult.hash.substring(0, 8), 'idHash:', storedResult.idHash.substring(0, 8));
 
@@ -212,7 +212,7 @@ export async function handleReceivedProfile(
     console.log('[ContactCreation] ✅ Someone created:', someone.idHash.toString().substring(0, 8));
 
     // Add to contacts list
-    const { getObjectByIdHash } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+    const { getObjectByIdHash } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
     const leuteIdHash = await calculateIdHashOfObj({
         $type$: 'Leute',
         appId: 'one.leute'

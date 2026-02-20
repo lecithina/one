@@ -6,12 +6,12 @@
  * Pattern based on refinio.api handler architecture.
  */
 
-import { storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { ensureIdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { HashGroup, Person } from '@refinio/one.core-exp/lib/recipes.js';
+import { storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { ensureIdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { HashGroup, Person } from '@refinio/one.core/lib/recipes.js';
 import { generateSystemPromptForModel } from '../constants/system-prompts.js';
 import type { LLMRegistry } from '../services/llm-registry.js';
 import type { GlobalLLMSettingsManager } from '../models/settings/GlobalLLMSettingsManager.js';

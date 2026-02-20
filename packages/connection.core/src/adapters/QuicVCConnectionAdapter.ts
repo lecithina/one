@@ -19,7 +19,7 @@
  * - close(): adapter -> QuicVCConnectionManager.disconnect()
  */
 
-import {OEvent} from '@refinio/one.models-exp/lib/misc/OEvent.js';
+import {OEvent} from '@refinio/one.models/lib/misc/OEvent.js';
 import type {
     QuicVCConnectionManager,
     QuicVCMessage,

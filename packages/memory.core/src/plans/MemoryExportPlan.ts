@@ -11,8 +11,8 @@
  * Uses one.core implode() for HTML serialization.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * Signature result from signing content
@@ -225,10 +225,10 @@ export class MemoryExportPlan {
         personId: SHA256IdHash<Person>
     ): Promise<SignatureResult> {
         const { createCryptoHash } = await import(
-            '@refinio/one.core-exp/lib/system/crypto-helpers.js'
+            '@refinio/one.core/lib/system/crypto-helpers.js'
         );
         const { uint8arrayToHexString, hexToUint8ArrayWithCheck } = await import(
-            '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js'
+            '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js'
         );
 
         const cryptoApi = await this.deps.createCryptoApi(personId);

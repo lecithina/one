@@ -8,9 +8,9 @@
 import {
   storeVersionedObject,
   getObjectByIdHash
-} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Profile } from '@refinio/one.models-exp/lib/recipes/Leute/Profile.js';
+} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Profile } from '@refinio/one.models/lib/recipes/Leute/Profile.js';
 import crypto from 'crypto';
 
 /**

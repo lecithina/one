@@ -13,7 +13,7 @@
  *           └── SKILL.md  (skill content)
  */
 
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 
 const MessageBus = createMessageBus('SkillLoader');
 

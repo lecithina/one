@@ -6,7 +6,7 @@
  * iOS, android) must provide implementations of these interfaces.
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 // Forward declaration to avoid circular imports
 type Person = { $type$: 'Person'; [key: string]: unknown };

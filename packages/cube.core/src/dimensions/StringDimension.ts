@@ -5,10 +5,10 @@
  * Stores dimension values as ONE.core versioned objects with reverse maps
  */
 
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import {storeVersionedObject} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import {storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import {getObjectByIdHash} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import {storeVersionedObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {getObjectByIdHash} from '@refinio/one.core/lib/storage-versioned-objects.js';
 import type {
     DimensionInstance,
     Dimension,

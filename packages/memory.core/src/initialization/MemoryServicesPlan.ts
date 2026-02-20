@@ -11,9 +11,9 @@
  */
 
 import TopicAnalysisModel from '@refinio/lama.core/one-ai/models/TopicAnalysisModel.js';
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
 
 /**
  * Dependencies injected by platform
@@ -123,8 +123,8 @@ export class MemoryServicesPlan {
     console.log('[MemoryServicesPlan] Initializing File Storage Service...');
 
     const { FileStorageService } = await import('@memory/storage');
-    const { implode } = await import('@refinio/one.core-exp/lib/microdata-imploder.js');
-    const { explode } = await import('@refinio/one.core-exp/lib/microdata-exploder.js');
+    const { implode } = await import('@refinio/one.core/lib/microdata-imploder.js');
+    const { explode } = await import('@refinio/one.core/lib/microdata-exploder.js');
 
     const memoryConfig = {
       basePath: memoryStoragePath,

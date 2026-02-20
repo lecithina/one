@@ -4,7 +4,7 @@
 
 **Goal:** Migrate 32 packages from the lama monorepo into one-experimental, following dependency order with proper pnpm workspace configuration.
 
-**Architecture:** Bottom-up migration by dependency layer. Foundation packages (one.core-exp, one.models-exp) are rebased first, then packages are copied in dependency order. Each package gets proper peer+dev dependency pattern, pnpm catalog references, and a separate commit.
+**Architecture:** Bottom-up migration by dependency layer. Foundation packages (one.core, one.models) are rebased first, then packages are copied in dependency order. Each package gets proper peer+dev dependency pattern, pnpm catalog references, and a separate commit.
 
 **Tech Stack:** pnpm 8.15.0, Turborepo, TypeScript (ESNext/NodeNext), ESM-only
 
@@ -16,8 +16,8 @@
 ## Key Rules
 
 1. **Internal dependency pattern:** ALL internal references use `peerDependencies: { "@refinio/pkg": "*" }` + `devDependencies: { "@refinio/pkg": "workspace:*" }`
-2. **Naming:** New packages keep original `@refinio/` names. Only one.core-exp and one.models-exp have `-exp` suffix.
-3. **Import rewrites:** `@refinio/one.core` → `@refinio/one.core-exp`, `@refinio/one.models` → `@refinio/one.models-exp` in all source files and package.json
+2. **Naming:** New packages keep original `@refinio/` names. Only one.core and one.models have `-exp` suffix.
+3. **Import rewrites:** `@refinio/one.core` → `@refinio/one.core`, `@refinio/one.models` → `@refinio/one.models` in all source files and package.json
 4. **All new packages:** `"private": true` (no publish workflow changes)
 5. **Copy exclusions:** `node_modules/`, `dist/`, `lib/`, `build/`, `.turbo/`, `*.tgz`, `.DS_Store`
 
@@ -104,8 +104,8 @@ This means:
 - Never put internal packages in regular `dependencies` — always peer + dev
 
 **Important:** `one.core` and `one.models` use the `-exp` suffix in this repo:
-- `@refinio/one.core-exp` (not `@refinio/one.core`)
-- `@refinio/one.models-exp` (not `@refinio/one.models`)
+- `@refinio/one.core` (not `@refinio/one.core`)
+- `@refinio/one.models` (not `@refinio/one.models`)
 
 All other packages keep their original `@refinio/` names.
 ```
@@ -124,11 +124,11 @@ git commit -m "chore: add pnpm catalog and internal dependency rule to CLAUDE.md
 
 ---
 
-### Task 2: Update one.core-exp from lama submodule
+### Task 2: Update one.core from lama submodule
 
 **Files:**
-- Modify: `packages/one.core-exp/` (many files via file copy)
-- Preserve: `packages/one.core-exp/package.json` (keep -exp name and monorepo-specific changes)
+- Modify: `packages/one.core/` (many files via file copy)
+- Preserve: `packages/one.core/package.json` (keep -exp name and monorepo-specific changes)
 
 **Step 1: Copy updated source files from lama's one.core submodule**
 
@@ -140,19 +140,19 @@ rsync -av --delete \
   --exclude='.turbo' --exclude='*.tgz' --exclude='.DS_Store' \
   --exclude='package.json' --exclude='.git' \
   /home/arne/Documents/repos/github/refinio/lama/packages/one.core/ \
-  packages/one.core-exp/
+  packages/one.core/
 ```
 
-Note: We exclude `package.json` to preserve the monorepo-specific version (name: `@refinio/one.core-exp`, simplified build scripts, etc.).
+Note: We exclude `package.json` to preserve the monorepo-specific version (name: `@refinio/one.core`, simplified build scripts, etc.).
 
 **Step 2: Manually update package.json if needed**
 
-Check if lama's one.core has new dependencies or scripts that need to be added to the existing one.core-exp/package.json. Key things to check:
+Check if lama's one.core has new dependencies or scripts that need to be added to the existing one.core/package.json. Key things to check:
 - New dependencies added in lama
 - New/changed scripts
 - New files entries
 
-Keep: name (`@refinio/one.core-exp`), publishConfig, repository, simplified build script (`tsc --build`).
+Keep: name (`@refinio/one.core`), publishConfig, repository, simplified build script (`tsc --build`).
 
 **Step 3: Verify build**
 
@@ -160,22 +160,22 @@ Keep: name (`@refinio/one.core-exp`), publishConfig, repository, simplified buil
 cd /home/arne/Documents/repos/github/one-experimental && pnpm install && pnpm build
 ```
 
-Expected: Successful build of one.core-exp
+Expected: Successful build of one.core
 
 **Step 4: Commit**
 
 ```bash
-git add packages/one.core-exp/
-git commit -m "feat: update one.core-exp to latest lama one.core (6a51fa54)"
+git add packages/one.core/
+git commit -m "feat: update one.core to latest lama one.core (6a51fa54)"
 ```
 
 ---
 
-### Task 3: Update one.models-exp from lama submodule
+### Task 3: Update one.models from lama submodule
 
 **Files:**
-- Modify: `packages/one.models-exp/` (many files via file copy)
-- Preserve: `packages/one.models-exp/package.json` (keep -exp name and monorepo-specific changes)
+- Modify: `packages/one.models/` (many files via file copy)
+- Preserve: `packages/one.models/package.json` (keep -exp name and monorepo-specific changes)
 
 **Step 1: Copy updated source files**
 
@@ -185,22 +185,22 @@ rsync -av --delete \
   --exclude='.turbo' --exclude='*.tgz' --exclude='.DS_Store' \
   --exclude='package.json' --exclude='.git' \
   /home/arne/Documents/repos/github/refinio/lama/packages/one.models/ \
-  packages/one.models-exp/
+  packages/one.models/
 ```
 
 **Step 2: Update package.json if needed**
 
-Check for new deps in lama's one.models. Keep -exp name, monorepo config, peer+dev pattern for one.core-exp reference.
+Check for new deps in lama's one.models. Keep -exp name, monorepo config, peer+dev pattern for one.core reference.
 
 **Step 3: Update imports in source files**
 
-Search for `@refinio/one.core` imports in one.models-exp source and ensure they reference `@refinio/one.core-exp`.
+Search for `@refinio/one.core` imports in one.models source and ensure they reference `@refinio/one.core`.
 
 ```bash
-grep -r "@refinio/one.core" packages/one.models-exp/src/ --include="*.ts" -l
+grep -r "@refinio/one.core" packages/one.models/src/ --include="*.ts" -l
 ```
 
-Replace all occurrences: `@refinio/one.core` → `@refinio/one.core-exp` (but NOT `@refinio/one.core-exp-exp`).
+Replace all occurrences: `@refinio/one.core` → `@refinio/one.core` (but NOT `@refinio/one.core`).
 
 **Step 4: Verify build**
 
@@ -211,8 +211,8 @@ pnpm install && pnpm build
 **Step 5: Commit**
 
 ```bash
-git add packages/one.models-exp/
-git commit -m "feat: update one.models-exp to latest lama one.models (7125cca4)"
+git add packages/one.models/
+git commit -m "feat: update one.models to latest lama one.models (7125cca4)"
 ```
 
 ---
@@ -234,8 +234,8 @@ rsync -av \
 # 2. Update package.json (see per-package details below)
 
 # 3. Rewrite imports in all .ts/.js files:
-#    @refinio/one.core → @refinio/one.core-exp
-#    @refinio/one.models → @refinio/one.models-exp
+#    @refinio/one.core → @refinio/one.core
+#    @refinio/one.models → @refinio/one.models
 
 # 4. Update turbo.json if needed
 
@@ -349,78 +349,78 @@ No internal deps.
 
 ---
 
-### Task 7: Migrate meaning.core (Layer 1 - depends on one.core-exp)
+### Task 7: Migrate meaning.core (Layer 1 - depends on one.core)
 
 **Source:** `lama/packages/meaning.core`
 **Target:** `packages/meaning.core`
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`
+**Internal deps (peer+dev):** `@refinio/one.core`
 
-**Import rewrites:** `@refinio/one.core` → `@refinio/one.core-exp`
+**Import rewrites:** `@refinio/one.core` → `@refinio/one.core`
 
 ---
 
 ### Task 8: Migrate cube.space (Layer 1)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`
-**Import rewrites:** `@refinio/one.core` → `@refinio/one.core-exp`
+**Internal deps (peer+dev):** `@refinio/one.core`
+**Import rewrites:** `@refinio/one.core` → `@refinio/one.core`
 
 ---
 
 ### Task 9: Migrate cube.time (Layer 1)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`
-**Import rewrites:** `@refinio/one.core` → `@refinio/one.core-exp`
+**Internal deps (peer+dev):** `@refinio/one.core`
+**Import rewrites:** `@refinio/one.core` → `@refinio/one.core`
 **Note:** Uses `src/` for exports (not dist). Check tsconfig output dir.
 
 ---
 
 ### Task 10: Migrate contact.core (Layer 1)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`
+**Internal deps (peer+dev):** `@refinio/one.core`
 **Dev-only deps:** `@refinio/api` (for tests, will be added later - skip for now or mark optional)
-**Import rewrites:** `@refinio/one.core` → `@refinio/one.core-exp`
+**Import rewrites:** `@refinio/one.core` → `@refinio/one.core`
 
 ---
 
 ### Task 11: Migrate trust.core (Layer 2)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/one.models-exp`
-**Import rewrites:** `@refinio/one.core` → `@refinio/one.core-exp`, `@refinio/one.models` → `@refinio/one.models-exp`
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/one.models`
+**Import rewrites:** `@refinio/one.core` → `@refinio/one.core`, `@refinio/one.models` → `@refinio/one.models`
 
 ---
 
 ### Task 12: Migrate policy.core (Layer 2)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/one.models-exp`
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/one.models`
 **Import rewrites:** Same as trust.core
 
 ---
 
 ### Task 13: Migrate chat.media (Layer 2)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/one.models-exp`
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/one.models`
 **Import rewrites:** Same as trust.core
 
 ---
 
 ### Task 14: Migrate one.discovery (Layer 2)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/one.models-exp`
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/one.models`
 **Import rewrites:** Same as trust.core
 
 ---
 
 ### Task 15: Migrate one.knowledge (Layer 2)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/one.models-exp`
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/one.models`
 **Import rewrites:** Same as trust.core
 
 ---
 
 ### Task 16: Migrate settings.core (Layer 2)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/one.models-exp`
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/one.models`
 **External peer deps:** `react: >=17.0.0`
 **Import rewrites:** Same as trust.core
 
@@ -428,15 +428,15 @@ No internal deps.
 
 ### Task 17: Migrate trust.abac (Layer 3)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/one.models-exp`, `@refinio/trust.core`
-**Import rewrites:** one.core → one.core-exp, one.models → one.models-exp
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/one.models`, `@refinio/trust.core`
+**Import rewrites:** one.core → one.core, one.models → one.models
 
 ---
 
 ### Task 18: Migrate sync.core (Layer 3)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/trust.core`
-**Import rewrites:** one.core → one.core-exp
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/trust.core`
+**Import rewrites:** one.core → one.core
 
 ---
 
@@ -449,16 +449,16 @@ No one.core/one.models references.
 
 ### Task 20: Migrate cube.core (Layer 3)
 
-**Internal deps (peer+dev):** `@refinio/meaning.core`, `@refinio/one.core-exp`, `@refinio/one.models-exp`
-**Import rewrites:** one.core → one.core-exp, one.models → one.models-exp
+**Internal deps (peer+dev):** `@refinio/meaning.core`, `@refinio/one.core`, `@refinio/one.models`
+**Import rewrites:** one.core → one.core, one.models → one.models
 
 ---
 
 ### Task 21: Migrate api (refinio.api) (Layer 3)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/one.models-exp`, `@refinio/trust.core`, `@refinio/trust.abac`
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/one.models`, `@refinio/trust.core`, `@refinio/trust.abac`
 **External deps:** `@modelcontextprotocol/sdk: catalog:`, `express: ^4.21.0`
-**Import rewrites:** one.core → one.core-exp, one.models → one.models-exp
+**Import rewrites:** one.core → one.core, one.models → one.models
 **Note:** Lama lists this as `@refinio/api`. Keep that name.
 
 ---
@@ -472,45 +472,45 @@ No one.core/one.models references.
 
 ### Task 23: Migrate device.core (Layer 3)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/one.models-exp`, `@refinio/one.discovery`, `@refinio/trust.core`
-**Import rewrites:** one.core → one.core-exp, one.models → one.models-exp
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/one.models`, `@refinio/one.discovery`, `@refinio/trust.core`
+**Import rewrites:** one.core → one.core, one.models → one.models
 
 ---
 
 ### Task 24: Migrate memory.core (Layer 4)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/meaning.core`, `@refinio/api`
-**Import rewrites:** one.core → one.core-exp
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/meaning.core`, `@refinio/api`
+**Import rewrites:** one.core → one.core
 
 ---
 
 ### Task 25: Migrate connection.core (Layer 4)
 
-**Internal deps (peer+dev):** `@refinio/transport.core`, `@refinio/one.core-exp`, `@refinio/one.models-exp`, `@refinio/api`, `@refinio/trust.core` (optional)
+**Internal deps (peer+dev):** `@refinio/transport.core`, `@refinio/one.core`, `@refinio/one.models`, `@refinio/api`, `@refinio/trust.core` (optional)
 **External deps:** `bonjour-service: ^1.3.0`, `debug: catalog:`
 **Optional external peers:** `electron`, `ws`
-**Import rewrites:** one.core → one.core-exp, one.models → one.models-exp
+**Import rewrites:** one.core → one.core, one.models → one.models
 
 ---
 
 ### Task 26: Migrate assembly.core (Layer 4)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/one.models-exp`, `@refinio/cube.core`
-**Import rewrites:** one.core → one.core-exp, one.models → one.models-exp
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/one.models`, `@refinio/cube.core`
+**Import rewrites:** one.core → one.core, one.models → one.models
 
 ---
 
 ### Task 27: Migrate chat.core (Layer 4)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/one.models-exp`, `@refinio/api`
-**Import rewrites:** one.core → one.core-exp, one.models → one.models-exp
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/one.models`, `@refinio/api`
+**Import rewrites:** one.core → one.core, one.models → one.models
 
 ---
 
 ### Task 28: Migrate orchestration.core (Layer 4)
 
-**Internal deps (peer+dev):** `@refinio/api`, `@refinio/one.core-exp`
-**Import rewrites:** one.core → one.core-exp
+**Internal deps (peer+dev):** `@refinio/api`, `@refinio/one.core`
+**Import rewrites:** one.core → one.core
 
 ---
 
@@ -523,17 +523,17 @@ No one.core/one.models references.
 
 ### Task 30: Migrate mcp.core (Layer 5)
 
-**Internal deps (peer+dev):** `@refinio/one.core-exp`, `@refinio/api`, `@refinio/memory.core`
+**Internal deps (peer+dev):** `@refinio/one.core`, `@refinio/api`, `@refinio/memory.core`
 **External deps:** `@modelcontextprotocol/sdk: catalog:`
-**Import rewrites:** one.core → one.core-exp
+**Import rewrites:** one.core → one.core
 
 ---
 
 ### Task 31: Migrate lama.core (Layer 5)
 
-**Internal deps (peer+dev):** `@refinio/api`, `@refinio/assembly.core`, `@refinio/chat.core`, `@refinio/mcp.core`, `@refinio/memory.core`, `@refinio/one.core-exp`, `@refinio/one.knowledge`, `@refinio/one.models-exp`, `@refinio/settings.core`
+**Internal deps (peer+dev):** `@refinio/api`, `@refinio/assembly.core`, `@refinio/chat.core`, `@refinio/mcp.core`, `@refinio/memory.core`, `@refinio/one.core`, `@refinio/one.knowledge`, `@refinio/one.models`, `@refinio/settings.core`
 **External deps:** `@anthropic-ai/sdk: catalog:`, `kokoro-js: ^1.2.1`, `node-fetch: catalog:`
-**Import rewrites:** one.core → one.core-exp, one.models → one.models-exp
+**Import rewrites:** one.core → one.core, one.models → one.models
 **Note:** Skip `@refinio/rss.core` dependency (not in migration list)
 
 ---
@@ -542,16 +542,16 @@ No one.core/one.models references.
 
 **Internal deps (peer+dev):** `@refinio/lama.core`, `@refinio/chat.core`, `@refinio/connection.core`, `@refinio/contact.core`, `@refinio/memory.core`, `@refinio/trust.core`, `@refinio/api`
 **External peer deps:** `react: catalog:`
-**Import rewrites:** one.core → one.core-exp, one.models → one.models-exp (if any)
+**Import rewrites:** one.core → one.core, one.models → one.models (if any)
 
 ---
 
 ### Task 33: Migrate lama.ui (Layer 5)
 
-**Internal deps (peer+dev):** `@refinio/assembly.core`, `@refinio/chat.core`, `@refinio/chat.media`, `@refinio/connection.core`, `@refinio/lama.core`, `@refinio/local.core`, `@refinio/one.core-exp`, `@refinio/one.knowledge`, `@refinio/settings.core`, `@refinio/trust.core`, `@refinio/ui.core`
+**Internal deps (peer+dev):** `@refinio/assembly.core`, `@refinio/chat.core`, `@refinio/chat.media`, `@refinio/connection.core`, `@refinio/lama.core`, `@refinio/local.core`, `@refinio/one.core`, `@refinio/one.knowledge`, `@refinio/settings.core`, `@refinio/trust.core`, `@refinio/ui.core`
 **External deps:** Radix UI components (many), plus other UI libs
 **External peer deps:** `react: catalog:`, `react-dom: catalog:`, optional 3D libs
-**Import rewrites:** one.core → one.core-exp, one.models → one.models-exp
+**Import rewrites:** one.core → one.core, one.models → one.models
 **Note:** This is a React component library. It uses `typecheck` not `build` (delivers source). Ensure turbo.json handles this.
 
 ---
@@ -570,8 +570,8 @@ pnpm ls --depth 0 -r
 
 **Step 3: Check for any remaining old import references**
 ```bash
-grep -r "@refinio/one\.core\"" packages/ --include="*.ts" -l | grep -v one.core-exp
-grep -r "@refinio/one\.models\"" packages/ --include="*.ts" -l | grep -v one.models-exp
+grep -r "@refinio/one\.core\"" packages/ --include="*.ts" -l | grep -v one.core
+grep -r "@refinio/one\.models\"" packages/ --include="*.ts" -l | grep -v one.models
 ```
 
 **Step 4: Verify turbo.json has all tasks properly configured**

@@ -1,4 +1,4 @@
-import type { ChannelManager } from '@refinio/one.models-exp/lib/models/index.js';
+import type { ChannelManager } from '@refinio/one.models/lib/models/index.js';
 /**
  * Context Enrichment Service
  * Uses keywords to dynamically retrieve relevant context from content-addressed storage

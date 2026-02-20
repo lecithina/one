@@ -8,7 +8,7 @@
  * as those operations require access to stored keys.
  */
 
-import { createCryptoHash, createRandomString } from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
+import { createCryptoHash, createRandomString } from '@refinio/one.core/lib/system/crypto-helpers.js';
 
 /**
  * ONE Crypto Plan

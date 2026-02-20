@@ -1,11 +1,11 @@
 // packages/lama.core/modules/ConnectionModule.ts
 import type { Module } from '@refinio/api';
 import { planRegistry } from '@refinio/api/registry';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import ConnectionsModel from '@refinio/one.models-exp/lib/models/ConnectionsModel.js';
-import ProfileModel from '@refinio/one.models-exp/lib/models/Leute/ProfileModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import ConnectionsModel from '@refinio/one.models/lib/models/ConnectionsModel.js';
+import ProfileModel from '@refinio/one.models/lib/models/Leute/ProfileModel.js';
 import {ConnectionPlan, type PairingEventCallbacks} from '@refinio/connection.core/plans/ConnectionPlan.js';
 import type {TrustPlanDependencies} from '@refinio/connection.core/plans/TrustPlan.js';
 import {GroupChatPlan, type GroupChatPlanDependencies} from '@refinio/connection.core/plans/GroupChatPlan.js';
@@ -25,23 +25,23 @@ interface CredentialEvent {
     devices: Array<{ publicEncryptionKey: string; instanceId: string }>;
 }
 import type {SyncRule} from '@refinio/sync.core/types/sync-types.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type {Instance, Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {Instance, Person} from '@refinio/one.core/lib/recipes.js';
 import {DiscoveryService, type LocalDiscoveryProvider, type DiscoveredDevice} from '@refinio/connection.core';
-import {getAllEntries} from '@refinio/one.core-exp/lib/reverse-map-query.js';
-import {getObject, storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import {storeVersionedObject, getObjectByIdHash} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import {createAccess} from '@refinio/one.core-exp/lib/access.js';
-import {SET_ACCESS_MODE} from '@refinio/one.core-exp/lib/storage-base-common.js';
-import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
-import {OEvent} from '@refinio/one.models-exp/lib/misc/OEvent.js';
-import type {OneInstanceEndpoint} from '@refinio/one.models-exp/lib/recipes/Leute/CommunicationEndpoints.js';
-import type {QuicVCConnectFn} from '@refinio/one.models-exp/lib/misc/ConnectionEstablishment/routes/OutgoingQuicVCRoute.js';
-import {getInstanceIdHash, getInstanceOwnerIdHash} from '@refinio/one.core-exp/lib/instance.js';
-import {connectToInstance} from '@refinio/one.models-exp/lib/misc/ConnectionEstablishment/protocols/ConnectToInstance.js';
-import {startChumProtocol} from '@refinio/one.models-exp/lib/misc/ConnectionEstablishment/protocols/Chum.js';
-import {hexToUint8Array, ensureHexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
-import {ensurePublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
+import {getAllEntries} from '@refinio/one.core/lib/reverse-map-query.js';
+import {getObject, storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {storeVersionedObject, getObjectByIdHash} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {createAccess} from '@refinio/one.core/lib/access.js';
+import {SET_ACCESS_MODE} from '@refinio/one.core/lib/storage-base-common.js';
+import {calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
+import {OEvent} from '@refinio/one.models/lib/misc/OEvent.js';
+import type {OneInstanceEndpoint} from '@refinio/one.models/lib/recipes/Leute/CommunicationEndpoints.js';
+import type {QuicVCConnectFn} from '@refinio/one.models/lib/misc/ConnectionEstablishment/routes/OutgoingQuicVCRoute.js';
+import {getInstanceIdHash, getInstanceOwnerIdHash} from '@refinio/one.core/lib/instance.js';
+import {connectToInstance} from '@refinio/one.models/lib/misc/ConnectionEstablishment/protocols/ConnectToInstance.js';
+import {startChumProtocol} from '@refinio/one.models/lib/misc/ConnectionEstablishment/protocols/Chum.js';
+import {hexToUint8Array, ensureHexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+import {ensurePublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
 
 /**
  * ConnectionModule - P2P connections and group chat

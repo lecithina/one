@@ -11,7 +11,7 @@
  * - Group chat with Topics and Messages
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks';
 
 // Re-export ONE.core types for convenience
 export type { SHA256Hash, SHA256IdHash };

@@ -62,12 +62,12 @@ jobs:
 
             if grep -q "^packages/one\.core-exp/" <<< "$CHANGED_FILES"; then
               CORE_CHANGED=true
-              echo "Changes detected in one.core-exp"
+              echo "Changes detected in one.core"
             fi
 
             if grep -q "^packages/one\.models-exp/" <<< "$CHANGED_FILES"; then
               MODELS_CHANGED=true
-              echo "Changes detected in one.models-exp"
+              echo "Changes detected in one.models"
             fi
 
             echo "core_changed=$CORE_CHANGED" >> "$GITHUB_OUTPUT"
@@ -102,31 +102,31 @@ jobs:
         if: steps.changed.outputs.has_changes == 'true'
         run: pnpm build
 
-      - name: Publish @refinio/one.core-exp
+      - name: Publish @refinio/one.core
         if: steps.changed.outputs.core_changed == 'true'
         shell: bash
-        working-directory: packages/one.core-exp
+        working-directory: packages/one.core
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e  # Exit on any error
           BASE=$(node -p "require('./package.json').version")
           NEW="$BASE-${{ steps.meta.outputs.sha }}"
-          echo "Publishing @refinio/one.core-exp version: $NEW with tag: ${{ steps.meta.outputs.tag }}"
+          echo "Publishing @refinio/one.core version: $NEW with tag: ${{ steps.meta.outputs.tag }}"
           npm version "$NEW" --no-git-tag-version
           npm publish --ignore-scripts --access restricted --tag "${{ steps.meta.outputs.tag }}"
 
-      - name: Publish @refinio/one.models-exp
+      - name: Publish @refinio/one.models
         if: steps.changed.outputs.models_changed == 'true'
         shell: bash
-        working-directory: packages/one.models-exp
+        working-directory: packages/one.models
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e  # Exit on any error
           BASE=$(node -p "require('./package.json').version")
           NEW="$BASE-${{ steps.meta.outputs.sha }}"
-          echo "Publishing @refinio/one.models-exp version: $NEW with tag: ${{ steps.meta.outputs.tag }}"
+          echo "Publishing @refinio/one.models version: $NEW with tag: ${{ steps.meta.outputs.tag }}"
           npm version "$NEW" --no-git-tag-version
           npm publish --ignore-scripts --access restricted --tag "${{ steps.meta.outputs.tag }}"
 
@@ -141,23 +141,23 @@ jobs:
             echo "ℹ️ No package changes detected - skipped build and publish" >> $GITHUB_STEP_SUMMARY
           else
             if [ "${{ steps.changed.outputs.core_changed }}" == "true" ]; then
-              BASE=$(node -p "require('./packages/one.core-exp/package.json').version")
-              echo "- ✅ @refinio/one.core-exp@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
+              BASE=$(node -p "require('./packages/one.core/package.json').version")
+              echo "- ✅ @refinio/one.core@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
             else
-              echo "- ⏭️ @refinio/one.core-exp (no changes)" >> $GITHUB_STEP_SUMMARY
+              echo "- ⏭️ @refinio/one.core (no changes)" >> $GITHUB_STEP_SUMMARY
             fi
             if [ "${{ steps.changed.outputs.models_changed }}" == "true" ]; then
-              BASE=$(node -p "require('./packages/one.models-exp/package.json').version")
-              echo "- ✅ @refinio/one.models-exp@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
+              BASE=$(node -p "require('./packages/one.models/package.json').version")
+              echo "- ✅ @refinio/one.models@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
             else
-              echo "- ⏭️ @refinio/one.models-exp (no changes)" >> $GITHUB_STEP_SUMMARY
+              echo "- ⏭️ @refinio/one.models (no changes)" >> $GITHUB_STEP_SUMMARY
             fi
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "**Tag:** \`${{ steps.meta.outputs.tag }}\`" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "### Install" >> $GITHUB_STEP_SUMMARY
             echo "\`\`\`bash" >> $GITHUB_STEP_SUMMARY
-            echo "npm install @refinio/one.core-exp@${{ steps.meta.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
-            echo "npm install @refinio/one.models-exp@${{ steps.meta.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
+            echo "npm install @refinio/one.core@${{ steps.meta.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
+            echo "npm install @refinio/one.models@${{ steps.meta.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
             echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
           fi

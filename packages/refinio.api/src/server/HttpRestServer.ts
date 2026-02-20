@@ -1,6 +1,6 @@
 import http from 'http';
 import { OneConnectionPlan } from '../plans/OneConnectionPlan.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
 
 /**
  * HTTP REST API Server for refinio.api

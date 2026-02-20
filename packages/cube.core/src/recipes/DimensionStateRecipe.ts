@@ -10,7 +10,7 @@
  * - Caller tracks the current hash per dimension
  */
 
-import type {Recipe} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Recipe} from '@refinio/one.core/lib/recipes.js';
 
 export const DimensionStateRecipe: Recipe = {
     $type$: 'Recipe',

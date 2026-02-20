@@ -5,8 +5,8 @@
  * Caches BLOB data in memory for fast playback.
  */
 
-import type { SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { BLOB } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { BLOB } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * Cache entry with metadata

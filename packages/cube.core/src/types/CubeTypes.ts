@@ -5,7 +5,7 @@
  * for type safety. These correspond to the recipes defined in src/recipes/.
  */
 
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 
 // ============================================================================
 // Foundational Matching Primitives

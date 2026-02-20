@@ -5,7 +5,7 @@
  * All methods accept a single params object to work with MCP/REST transports.
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { ChatMemoryService } from '../services/ChatMemoryService.js';
 import type {
   ChatMemoryConfig,

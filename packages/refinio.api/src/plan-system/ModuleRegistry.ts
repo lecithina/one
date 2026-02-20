@@ -1,6 +1,6 @@
 import type { Module } from './types';
 import { StoryFactory } from '../StoryFactory.js';
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
 
 /**
  * Storage function type for StoryFactory

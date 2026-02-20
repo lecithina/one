@@ -5,7 +5,7 @@
  * Groups are validated via trust certificates from known persons.
  */
 
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
 
 /**
  * ONE Group Plan
@@ -26,8 +26,8 @@ export class OneGroupPlan {
    */
   async createWithCertificate(members: string[]) {
     // Dynamic imports for runtime loading
-    const { storeUnversionedObject } = await import('@refinio/one.core-exp/lib/storage-unversioned-objects.js');
-    const { createAccess } = await import('@refinio/one.core-exp/lib/access.js');
+    const { storeUnversionedObject } = await import('@refinio/one.core/lib/storage-unversioned-objects.js');
+    const { createAccess } = await import('@refinio/one.core/lib/access.js');
 
     const trust: any = this.leuteModel.trust;
     const myPersonId = await this.leuteModel.myMainIdentity();

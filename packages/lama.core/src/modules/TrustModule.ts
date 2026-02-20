@@ -1,12 +1,12 @@
 // packages/lama.core/modules/TrustModule.ts
 import type { Module } from '@refinio/api';
 import { planRegistry } from '@refinio/api/registry';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type { Instance } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type { Instance } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { StoryFactory } from '@refinio/api/plan-system';
-import { getInstanceIdHash } from '@refinio/one.core-exp/lib/instance.js';
-import { getCurrentVersionHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import { getInstanceIdHash } from '@refinio/one.core/lib/instance.js';
+import { getCurrentVersionHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
 import { TrustModel } from '@refinio/trust.core/models/TrustModel.js';
 import { TrustPlan } from '@refinio/trust.core/plans/TrustPlan.js';
 

@@ -13,10 +13,10 @@
  * - MCPRemoteClient (tool execution)
  */
 import type { Module } from '@refinio/api';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
 import { MCPDemandManager, MCPRemoteClient } from '@refinio/mcp.core/remote';
-import { getInstanceOwnerIdHash } from '@refinio/one.core-exp/lib/instance.js';
+import { getInstanceOwnerIdHash } from '@refinio/one.core/lib/instance.js';
 
 export interface MCPModuleDependencies {
   leuteModel?: LeuteModel;

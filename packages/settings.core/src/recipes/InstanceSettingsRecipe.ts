@@ -11,7 +11,7 @@
  * - Access control per settings category
  */
 
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * InstanceSettings - compound object referenced by Instance

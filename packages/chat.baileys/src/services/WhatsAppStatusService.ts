@@ -5,7 +5,7 @@
  * without exposing sensitive credentials.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { WhatsAppStatus } from '../recipes/WhatsAppStatusRecipe.js';
 import type { SyncStats } from '../types/index.js';
 

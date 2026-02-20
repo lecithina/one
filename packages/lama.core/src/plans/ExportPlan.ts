@@ -15,8 +15,8 @@
  * - File dialogs (platform-specific)
  */
 
-import { implode } from '@refinio/one.core-exp/lib/microdata-imploder.js';
-import type { SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import { implode } from '@refinio/one.core/lib/microdata-imploder.js';
+import type { SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
 
 // ============================================================================
 // Types

@@ -8,7 +8,7 @@
  * Identity: title + author (both isId: true in recipe)
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 /**
  * Fact - An extracted assertion from source content

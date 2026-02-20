@@ -13,9 +13,9 @@
  * integration with cube.core's dimensional query system.
  */
 
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import {storeUnversionedObject, getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import {getAllEntries} from '@refinio/one.core-exp/lib/reverse-map-query.js';
+import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import {storeUnversionedObject, getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {getAllEntries} from '@refinio/one.core/lib/reverse-map-query.js';
 
 import type {
     MeaningNode,

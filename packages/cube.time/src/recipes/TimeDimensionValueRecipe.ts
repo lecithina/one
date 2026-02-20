@@ -9,7 +9,7 @@
  * Reverse Maps: None (CubeObject references TimeDimensionValue)
  */
 
-import type {Recipe} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Recipe} from '@refinio/one.core/lib/recipes.js';
 
 export const TimeDimensionValueRecipe: Recipe = {
     $type$: 'Recipe',

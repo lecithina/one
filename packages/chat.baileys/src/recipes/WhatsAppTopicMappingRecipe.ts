@@ -5,9 +5,9 @@
  * Enables bidirectional lookup between WA chats and Topics.
  */
 
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
 
 /**
  * WhatsAppTopicMapping interface

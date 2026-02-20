@@ -1,8 +1,8 @@
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js'
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js'
 import type { Device } from '../recipes/Device.js'
 import type { NetworkDeviceInfo } from '../recipes/NetworkDeviceInfo.js'
 import type { OneInstanceInfo } from '../recipes/OneInstanceInfo.js'
-import type { Person, Instance } from '@refinio/one.core-exp/lib/recipes.js'
+import type { Person, Instance } from '@refinio/one.core/lib/recipes.js'
 
 /**
  * Dependencies required by DevicePlan

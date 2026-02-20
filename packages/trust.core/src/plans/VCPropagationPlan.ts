@@ -5,7 +5,7 @@
  * Provides transport-agnostic interface for managing certificate propagation.
  */
 
-import type { SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { Certificate } from '../recipes/Certificate.js';
 import type {
     VCPropagationService,

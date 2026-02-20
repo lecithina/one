@@ -13,11 +13,11 @@ import { JournalPlan } from '../../plans/JournalPlan.js';
 import { AssemblyListener } from '../../listeners/AssemblyListener.js';
 import { AssemblyDimension } from '../../dimensions/AssemblyDimension.js';
 import type { Assembly, Story, Plan } from '../../types/Assembly.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 
 // Mock calculateHashOfObj to avoid needing recipe registration
-vi.mock('@refinio/one.core-exp/lib/util/object.js', () => ({
+vi.mock('@refinio/one.core/lib/util/object.js', () => ({
     calculateHashOfObj: vi.fn(async (obj: any) => {
         return `mock-hash-${Date.now()}-${Math.random()}` as SHA256Hash<any>;
     })

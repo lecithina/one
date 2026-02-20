@@ -10,10 +10,10 @@
  * - API keys extracted and stored in SettingsStore (encrypted, local-only)
  */
 
-import { storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { SettingsStore } from '@refinio/one.core-exp/lib/system/settings-store.js';
+import { storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { SettingsStore } from '@refinio/one.core/lib/system/settings-store.js';
 
 import type {
   UserSettings,

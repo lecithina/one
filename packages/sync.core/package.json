@@ -29,11 +29,11 @@
     "test:watch": "vitest"
   },
   "peerDependencies": {
-    "@refinio/one.core-exp": "*",
+    "@refinio/one.core": "*",
     "@refinio/trust.core": "*"
   },
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
     "@refinio/trust.core": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",

@@ -26,11 +26,11 @@
   },
   "peerDependencies": {
     "@refinio/api": "*",
-    "@refinio/one.core-exp": "*"
+    "@refinio/one.core": "*"
   },
   "devDependencies": {
     "@refinio/api": "workspace:*",
-    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

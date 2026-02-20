@@ -9,7 +9,7 @@
  * Reverse Maps: Created from time/location indexes to QueryResult for enrichment tracking
  */
 
-import type {Recipe} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Recipe} from '@refinio/one.core/lib/recipes.js';
 
 export const QueryResultRecipe: Recipe = {
     $type$: 'Recipe',

@@ -11,9 +11,9 @@
  */
 import type { Module } from '@refinio/api';
 import { planRegistry } from '@refinio/api/registry';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Instance, Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Instance, Person } from '@refinio/one.core/lib/recipes.js';
 
 // Plan system imports
 import { StoryFactory } from '@refinio/api/plan-system';
@@ -24,9 +24,9 @@ import { DimensionStateManager } from '@refinio/cube.core';
 import { createOneCoreStorageAdapter } from '../utils/dimensionStorage.js';
 
 // ONE.core storage imports (for AssemblyPlan adapters)
-import { storeVersionedObject, getObjectByIdHash, getCurrentVersionHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { getInstanceOwnerIdHash, getInstanceIdHash } from '@refinio/one.core-exp/lib/instance.js';
+import { storeVersionedObject, getObjectByIdHash, getCurrentVersionHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { getInstanceOwnerIdHash, getInstanceIdHash } from '@refinio/one.core/lib/instance.js';
 
 // Event recording
 import { EventRecordingPlan } from '../plans/EventRecordingPlan.js';

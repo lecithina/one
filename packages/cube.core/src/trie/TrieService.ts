@@ -11,8 +11,8 @@
  * On collision: load existing leaf hash, derive its next chunk, split.
  */
 
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import {storeUnversionedObject, getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import {storeUnversionedObject, getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import type {TrieNode} from '../types/CubeTypes.js';
 
 /** Number of hex chars per prefix chunk (4 bytes = 8 hex chars) */

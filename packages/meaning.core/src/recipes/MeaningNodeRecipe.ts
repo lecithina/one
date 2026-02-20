@@ -11,7 +11,7 @@
  * Reverse Maps: MeaningNode → CubeObject (for objects with this meaning)
  */
 
-import type {Recipe} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Recipe} from '@refinio/one.core/lib/recipes.js';
 
 export const MeaningNodeRecipe: Recipe = {
     $type$: 'Recipe',

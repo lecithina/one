@@ -26,9 +26,9 @@
 
 import crypto from 'crypto'
 import createDebug from 'debug'
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js'
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js'
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js'
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js'
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js'
+import type { Person } from '@refinio/one.core/lib/recipes.js'
 
 const debug = createDebug('one:quic:vc:connection')
 

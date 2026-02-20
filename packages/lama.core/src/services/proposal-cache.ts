@@ -5,7 +5,7 @@
  * Reference: /specs/019-above-the-chat/tasks.md T014
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 interface CacheEntry {
   proposals: any[];

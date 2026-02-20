@@ -12,24 +12,24 @@
  * - Emit platform-agnostic events for UI updates
  */
 
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person, Instance } from '@refinio/one.core-exp/lib/recipes.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { getCurrentVersionHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getInstanceIdHash } from '@refinio/one.core-exp/lib/instance.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person, Instance } from '@refinio/one.core/lib/recipes.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { getCurrentVersionHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getInstanceIdHash } from '@refinio/one.core/lib/instance.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 
 const MessageBus = createMessageBus('AIMessageProcessor');
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import type { Topic, ChatMessage } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import type { Topic, ChatMessage } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
 import type { IAIMessageProcessor, IAIPromptBuilder, IAITaskManager } from './interfaces.js';
 import type { LLMModelInfo, MessageQueueEntry } from './types.js';
 import type { LLMPlatform } from '../../services/llm-platform.js';
-import OneObjectCache from '@refinio/one.models-exp/lib/api/utils/caches/OneObjectCache.js';
+import OneObjectCache from '@refinio/one.models/lib/api/utils/caches/OneObjectCache.js';
 import { formatForStandardAPI } from '../../services/context-budget-manager.js';
-import { storeUTF8Clob } from '@refinio/one.core-exp/lib/storage-blob.js';
+import { storeUTF8Clob } from '@refinio/one.core/lib/storage-blob.js';
 import { traceAISync } from '../../services/trace-service.js';
 import { TraceCollector } from '../../services/TraceCollector.js';
 
@@ -101,7 +101,7 @@ export class AIMessageProcessor implements IAIMessageProcessor {
       const topic = await this.topicModel.findTopic(topicId as SHA256IdHash<Topic>);
       if (!topic) return;
 
-      const { storeVersionedObject } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+      const { storeVersionedObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
 
       // Add AI to aiResponding set
       const aiResponding = new Set(topic.aiResponding || []);
@@ -128,7 +128,7 @@ export class AIMessageProcessor implements IAIMessageProcessor {
       const topic = await this.topicModel.findTopic(topicId as SHA256IdHash<Topic>);
       if (!topic) return;
 
-      const { storeVersionedObject } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+      const { storeVersionedObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
 
       // Remove AI from aiResponding set
       const aiResponding = new Set(topic.aiResponding || []);
@@ -289,7 +289,7 @@ export class AIMessageProcessor implements IAIMessageProcessor {
       }
 
       // Compute user message hash (idempotent - ONE.core content-addressed)
-      const { storeUnversionedObject: storeUnversioned } = await import('@refinio/one.core-exp/lib/storage-unversioned-objects.js');
+      const { storeUnversionedObject: storeUnversioned } = await import('@refinio/one.core/lib/storage-unversioned-objects.js');
       const userChatMessage: ChatMessage = { $type$: 'ChatMessage', text: message, sender: senderId };
       const userMsgResult = await storeUnversioned(userChatMessage);
       const userMessageHash = userMsgResult.hash;
@@ -499,7 +499,7 @@ export class AIMessageProcessor implements IAIMessageProcessor {
               });
 
               if (topicRoom) {
-                const { storeUnversionedObject } = await import('@refinio/one.core-exp/lib/storage-unversioned-objects.js');
+                const { storeUnversionedObject } = await import('@refinio/one.core/lib/storage-unversioned-objects.js');
                 let messageHash: string;
 
                 // Post the AI's response
@@ -557,7 +557,7 @@ export class AIMessageProcessor implements IAIMessageProcessor {
                 }
 
                 // Notify sibling channels for local AI post
-                const { getIdObject } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+                const { getIdObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
                 const channelInfo = await getIdObject(topic.channel);
                 await this.channelManager.notifySiblingChannels(channelInfo.participants, channelInfo.discriminator, aiPersonId);
 
@@ -569,7 +569,7 @@ export class AIMessageProcessor implements IAIMessageProcessor {
 
                 setTimeout(async () => {
                   try {
-                    const { storeVersionedObject } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+                    const { storeVersionedObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
                     const result = await storeVersionedObject(traceData);
                     console.log(`[AIMessageProcessor] ✅ Trace stored: idHash=${result.idHash.substring(0, 16)}, hash=${result.hash.substring(0, 16)}`);
                   } catch (error) {
@@ -785,7 +785,7 @@ export class AIMessageProcessor implements IAIMessageProcessor {
           const topicRoom = topicIdHashForRoom ? await this.topicModel.enterTopicRoom(topicIdHashForRoom as unknown as SHA256IdHash<Topic>) : null;
           if (aiPersonId && topicRoom) {
             // Store message and get hash
-            const { storeUnversionedObject } = await import('@refinio/one.core-exp/lib/storage-unversioned-objects.js');
+            const { storeUnversionedObject } = await import('@refinio/one.core/lib/storage-unversioned-objects.js');
             const chatMessage: ChatMessage = {
               $type$: 'ChatMessage',
               text: hardcodedWelcome,
@@ -813,7 +813,7 @@ export class AIMessageProcessor implements IAIMessageProcessor {
             // version stays stale and the merge doesn't include the AI's message.
             // This replicates what happens during CHUM sync when receiving channel updates.
             try {
-              const { getIdObject } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+              const { getIdObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
               const channelInfo = await getIdObject(topic.channel);
               await this.channelManager.notifySiblingChannels(
                 channelInfo.participants,
@@ -901,7 +901,7 @@ export class AIMessageProcessor implements IAIMessageProcessor {
 
         if (topicRoom) {
           // Store and get hash
-          const { storeUnversionedObject } = await import('@refinio/one.core-exp/lib/storage-unversioned-objects.js');
+          const { storeUnversionedObject } = await import('@refinio/one.core/lib/storage-unversioned-objects.js');
           const chatMessage: ChatMessage = {
             $type$: 'ChatMessage',
             text: finalResponse,
@@ -925,7 +925,7 @@ export class AIMessageProcessor implements IAIMessageProcessor {
           }
 
           // Notify sibling channels for local AI post
-          const { getIdObject } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+          const { getIdObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
           const channelInfo = await getIdObject(topic.channel);
           await this.channelManager.notifySiblingChannels(channelInfo.participants, channelInfo.discriminator, aiPersonId);
 
@@ -1103,8 +1103,8 @@ Ask what you can help them with today.`;
    * Create Summary and Memory objects for a subject.
    */
   private async createSummaryAndMemory(subject: any, topicId: string, prose: string): Promise<void> {
-    const { storeVersionedObject, getObjectByIdHash } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
-    const { getInstanceOwnerIdHash } = await import('@refinio/one.core-exp/lib/instance.js');
+    const { storeVersionedObject, getObjectByIdHash } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
+    const { getInstanceOwnerIdHash } = await import('@refinio/one.core/lib/instance.js');
 
     // Create Summary
     await storeVersionedObject({
@@ -1173,7 +1173,7 @@ Ask what you can help them with today.`;
       return;
     }
 
-    const { storeVersionedObject } = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+    const { storeVersionedObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
 
     // Get instance version hash for temporal context
     const instanceIdHash = getInstanceIdHash();

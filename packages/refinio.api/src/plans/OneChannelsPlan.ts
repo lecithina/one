@@ -5,9 +5,9 @@
  * Exposes channel management.
  */
 
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * ONE Channels Plan

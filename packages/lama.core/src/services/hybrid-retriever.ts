@@ -3,7 +3,7 @@
  * RRF merge of embedding + tree results, provenance re-ranking
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { SubjectMatch, HybridResult, ProvenanceFactor, NavigableNode } from '../types/knowledge-navigator-types.js';
 
 const RRF_K = 60; // Standard RRF constant

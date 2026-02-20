@@ -7,7 +7,7 @@
  * @see docs/designs/STORY-CUBE-CHAT-ARCHITECTURE.md
  */
 
-import type { SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
 
 /**
  * Dimension interface from cube.core

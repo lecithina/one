@@ -27,8 +27,8 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "@OneObjectInterfaces.d.ts",
-    "../one.core-exp/@OneObjectInterfaces.d.ts",
-    "../one.models-exp/@OneObjectInterfaces.d.ts",
+    "../one.core/@OneObjectInterfaces.d.ts",
+    "../one.models/@OneObjectInterfaces.d.ts",
     "../trust.core/@OneObjectInterfaces.d.ts",
     "../chat.core/@OneObjectInterfaces.d.ts"
   ],

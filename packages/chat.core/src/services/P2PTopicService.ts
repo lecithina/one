@@ -5,10 +5,10 @@
  * participantsHash IS the topic ID - no string manipulation.
  */
 
-import type { Person, HashGroup } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import type { Person, HashGroup } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
 
 /**
  * Create a P2P topic for two participants.

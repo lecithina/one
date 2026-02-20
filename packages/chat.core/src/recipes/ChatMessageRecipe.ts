@@ -10,10 +10,10 @@
  * @see docs/designs/STORY-CUBE-CHAT-ARCHITECTURE.md
  */
 
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 // Topic is defined in one.models - import from there for type consistency
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
 
 /**
  * Forward declarations for types from one.core/one.models

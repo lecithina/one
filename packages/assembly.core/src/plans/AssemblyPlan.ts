@@ -6,7 +6,7 @@
  * changes to a Person over time via Stories.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type {
     Assembly,
     Plan,

@@ -5,8 +5,8 @@
  * Integrates with ONE.models TrustedKeysManager and TrustKeysCertificate.
  */
 
-import type { Recipe, OneObjectTypeNames, Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { Recipe, OneObjectTypeNames, Person } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { TrustLevel } from '../types/trust-types.js';
 
 /**

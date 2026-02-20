@@ -165,7 +165,7 @@ declare module '@OneObjectInterfaces' {
         $type$: 'Subject';
         id?: string; // Optional ID for memory.core compatibility
         topic: string; // reference to parent topic (channel ID)
-        keywords?: import('@refinio/one.core-exp/lib/util/type-checks.js').SHA256IdHash<Keyword>[]; // Array of Keyword ID hashes - THIS IS THE ID PROPERTY (isId: true in recipe)
+        keywords?: import('@refinio/one.core/lib/util/type-checks.js').SHA256IdHash<Keyword>[]; // Array of Keyword ID hashes - THIS IS THE ID PROPERTY (isId: true in recipe)
         timeRanges: Array<{
             start: number;
             end: number;
@@ -196,7 +196,7 @@ declare module '@OneObjectInterfaces' {
         $type$: 'Keyword';
         term: string; // ID property - normalized keyword term
         frequency: number;
-        subjects: import('@refinio/one.core-exp/lib/util/type-checks.js').SHA256IdHash<Subject>[]; // Array of Subject IdHashes (matches recipe)
+        subjects: import('@refinio/one.core/lib/util/type-checks.js').SHA256IdHash<Subject>[]; // Array of Subject IdHashes (matches recipe)
         score?: number;
         createdAt: number; // Unix timestamp
         lastSeen: number; // Unix timestamp
@@ -270,7 +270,7 @@ declare module '@OneObjectInterfaces' {
         matchingLogic?: string;
         minMatchScore?: number;
         metadata?: Map<string, string>;
-        creator?: import('@refinio/one.core-exp/lib/util/type-checks.js').SHA256IdHash<import('@refinio/one.core-exp/lib/recipes.js').Person>;
+        creator?: import('@refinio/one.core/lib/util/type-checks.js').SHA256IdHash<import('@refinio/one.core/lib/recipes.js').Person>;
         created: number;
         modified?: number;
         status?: string;
@@ -290,12 +290,12 @@ declare module '@OneObjectInterfaces' {
         $type$: 'Story';
         id: string;  // ID property
         title: string;
-        plan: import('@refinio/one.core-exp/lib/util/type-checks.js').SHA256IdHash<Plan>;
-        product: import('@refinio/one.core-exp/lib/util/type-checks.js').SHA256Hash<any>;  // The actual result object
+        plan: import('@refinio/one.core/lib/util/type-checks.js').SHA256IdHash<Plan>;
+        product: import('@refinio/one.core/lib/util/type-checks.js').SHA256Hash<any>;  // The actual result object
         instanceVersion: string;
         created: number;
         duration?: number;
-        owner?: import('@refinio/one.core-exp/lib/util/type-checks.js').SHA256IdHash<import('@refinio/one.core-exp/lib/recipes.js').Person>;
+        owner?: import('@refinio/one.core/lib/util/type-checks.js').SHA256IdHash<import('@refinio/one.core/lib/recipes.js').Person>;
     }
 
     /**
@@ -311,9 +311,9 @@ declare module '@OneObjectInterfaces' {
     export interface Assembly {
         $type$: 'Assembly';
         /** Entity reference - ID property (tracks any ID object over time) */
-        entity: import('@refinio/one.core-exp/lib/util/type-checks.js').SHA256IdHash<any>;
+        entity: import('@refinio/one.core/lib/util/type-checks.js').SHA256IdHash<any>;
         /** Story reference - what changed in this version */
-        storyRef: import('@refinio/one.core-exp/lib/util/type-checks.js').SHA256IdHash<Story>;
+        storyRef: import('@refinio/one.core/lib/util/type-checks.js').SHA256IdHash<Story>;
         /** Creation timestamp */
         created: number;
         /** Optional display title (overrides Story.title for display) */

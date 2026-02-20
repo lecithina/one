@@ -8,11 +8,11 @@
  * No trust.affirm() — meaningless for imported WhatsApp messages.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { LinkedListEntry } from '@refinio/one.models-exp/lib/recipes/ChannelRecipes.js';
-import type { CreationTime } from '@refinio/one.models-exp/lib/recipes/MetaRecipes.js';
-import type { UnversionedObjectResult } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type { LinkedListEntry } from '@refinio/one.models/lib/recipes/ChannelRecipes.js';
+import type { CreationTime } from '@refinio/one.models/lib/recipes/MetaRecipes.js';
+import type { UnversionedObjectResult } from '@refinio/one.core/lib/storage-unversioned-objects.js';
 
 /**
  * Dependencies injected from ONE.core storage layer

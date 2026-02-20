@@ -24,7 +24,7 @@
  * ```
  */
 
-import { SettingsStore } from '@refinio/one.core-exp/lib/system/settings-store.js';
+import { SettingsStore } from '@refinio/one.core/lib/system/settings-store.js';
 import type { InstanceSettingsStorage } from '../storage/InstanceSettingsStorage.js';
 import { SettingsRegistry, type AllSettings, type SectionValues, type SettingsSection } from '../registry/SettingsRegistry.js';
 

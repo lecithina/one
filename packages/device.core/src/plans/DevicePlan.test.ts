@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { DevicePlan } from './DevicePlan'
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js'
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js'
 
 describe('DevicePlan', () => {
     let plan: DevicePlan

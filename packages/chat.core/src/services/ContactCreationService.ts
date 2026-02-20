@@ -4,9 +4,9 @@
  */
 
 // Import ONE.core functions at the top to avoid dynamic loading issues
-import { storeVersionedObject, storeVersionObjectAsChange } from '@refinio/one.core-exp/lib/storage-versioned-objects.js'
-import { storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js'
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js'
+import { storeVersionedObject, storeVersionObjectAsChange } from '@refinio/one.core/lib/storage-versioned-objects.js'
+import { storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js'
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js'
 
 /**
  * Create a Someone object for a remote person

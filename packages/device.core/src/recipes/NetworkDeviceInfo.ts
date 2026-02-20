@@ -5,8 +5,8 @@
  * MAC address is universal ID across all physical device types (BTLE, WiFi, Ethernet, ESP).
  */
 
-import type { Recipe, OneObjectTypeNames } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { Recipe, OneObjectTypeNames } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { Device } from './Device.js';
 
 /**

@@ -10,7 +10,7 @@
  * 2. canHandle() check for edge cases
  */
 
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 import type { InferenceServer, ImageAdapter, ServerType } from '../inference-types.js';
 
 const MessageBus = createMessageBus('ImageAdapterRegistry');

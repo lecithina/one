@@ -6,9 +6,9 @@
  * to the challenger's public key.
  */
 
-import type { Recipe, OneObjectTypeNames, Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Profile } from '@refinio/one.models-exp/lib/recipes/Leute/Profile.js';
+import type { Recipe, OneObjectTypeNames, Person } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Profile } from '@refinio/one.models/lib/recipes/Leute/Profile.js';
 
 /**
  * ProfileResponse

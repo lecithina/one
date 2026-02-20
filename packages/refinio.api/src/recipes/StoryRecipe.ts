@@ -16,8 +16,8 @@
  * - owner: referenceToId<Person> - who created this (optional)
  */
 
-import type { Recipe, Person, OneObjectTypes } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { Recipe, Person, OneObjectTypes } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
 
 // Import Plan interface from PlanRecipe
 export type { default as PlanRecipe } from './PlanRecipe.js';

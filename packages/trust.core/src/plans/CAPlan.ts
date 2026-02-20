@@ -5,8 +5,8 @@
  * Supports optional StoryFactory integration for journal/audit trail visibility.
  */
 
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 import type { CAModel } from '../models/CAModel.js';
 import type { Certificate } from '../recipes/Certificate.js';
 import type { TrustKeysCertificate } from '../recipes/TrustKeysCertificate.js';

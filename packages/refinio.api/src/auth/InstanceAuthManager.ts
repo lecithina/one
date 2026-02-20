@@ -1,8 +1,8 @@
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import { getInstanceIdHash, getInstanceOwnerIdHash, getInstanceOwnerEmail } from '@refinio/one.core-exp/lib/instance.js';
-import { getIdObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { createRandomString } from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import { getInstanceIdHash, getInstanceOwnerIdHash, getInstanceOwnerEmail } from '@refinio/one.core/lib/instance.js';
+import { getIdObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { createRandomString } from '@refinio/one.core/lib/system/crypto-helpers.js';
 
 export interface AuthSession {
   personId: SHA256IdHash<Person>;

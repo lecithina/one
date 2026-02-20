@@ -4,7 +4,7 @@
  * Answers: "Can I call MCP on person X in topic Y?"
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { MCPCredential } from './types.js';
 
 export class MCPCredentialCache {

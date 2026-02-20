@@ -9,7 +9,7 @@
  * Reverse Maps: None
  */
 
-import type {Recipe} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Recipe} from '@refinio/one.core/lib/recipes.js';
 
 export const DimensionRecipe: Recipe = {
     $type$: 'Recipe',

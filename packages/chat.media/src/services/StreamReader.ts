@@ -5,8 +5,8 @@
  * Queries chunks via cube, caches for smooth playback.
  */
 
-import type { SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { BLOB } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { BLOB } from '@refinio/one.core/lib/recipes.js';
 import type { Stream } from '../recipes/StreamRecipe.js';
 import type { MediaChunk } from '../recipes/MediaChunkRecipe.js';
 import type { MediaChunkCache } from './MediaChunkCache.js';

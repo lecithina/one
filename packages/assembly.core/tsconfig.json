@@ -24,7 +24,7 @@
   },
   "include": [
     "src/**/*.ts",
-    "../one.core-exp/@OneObjectInterfaces.d.ts"
+    "../one.core/@OneObjectInterfaces.d.ts"
   ],
   "exclude": [
     "node_modules",

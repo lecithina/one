@@ -7,7 +7,7 @@
  * ID = dimensionName (unique per dimension)
  */
 
-import type {Recipe} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Recipe} from '@refinio/one.core/lib/recipes.js';
 
 export const DimensionStateReferenceRecipe: Recipe = {
     $type$: 'Recipe',

@@ -73,12 +73,12 @@
     "@modelcontextprotocol/sdk": "catalog:"
   },
   "peerDependencies": {
-    "@refinio/one.core-exp": "*",
+    "@refinio/one.core": "*",
     "@refinio/api": "*",
     "@refinio/memory.core": "*"
   },
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
     "@refinio/api": "workspace:*",
     "@refinio/memory.core": "workspace:*",
     "@types/node": "catalog:",

@@ -8,9 +8,9 @@
  * Closeness in meaning space = semantic similarity.
  */
 
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { OneVersionedObjectTypes } from '@refinio/one.core-exp/lib/recipes.js';
-import { getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type { OneVersionedObjectTypes } from '@refinio/one.core/lib/recipes.js';
+import { getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
 import { EMBEDDING_MODEL, EMBEDDING_DIMENSIONS } from '@refinio/meaning.core';
 
 // Types will be resolved at runtime

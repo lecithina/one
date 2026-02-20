@@ -9,16 +9,16 @@
  * trust.core -> api -> trust.core
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person, OneObjectTypes, Instance } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person, OneObjectTypes, Instance } from '@refinio/one.core/lib/recipes.js';
 import type { Certificate, CertificateType } from '@refinio/trust.core/recipes/Certificate.js';
 import type { TrustKeysCertificate } from '@refinio/trust.core/recipes/TrustKeysCertificate.js';
 import type { VerifiableCredential } from '@refinio/trust.core/recipes/VerifiableCredential.js';
 import type { StoryFactory, ExecutionMetadata, ExecutionResult, OperationResult, Plan } from '../StoryFactory.js';
 import { CAModel, CertificateIssueOptions } from '@refinio/trust.core/models/CAModel.js';
 import { VCBridge } from '@refinio/trust.core/models/VCBridge.js';
-import { getCurrentVersionHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getInstanceIdHash } from '@refinio/one.core-exp/lib/instance.js';
+import { getCurrentVersionHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getInstanceIdHash } from '@refinio/one.core/lib/instance.js';
 
 /**
  * Request/Response types for CAPlan

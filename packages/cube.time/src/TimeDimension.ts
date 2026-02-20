@@ -4,9 +4,9 @@
  * Provides time-based indexing and querying using sparse temporal tree.
  */
 
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import {storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import {addRecipeToRuntime} from '@refinio/one.core-exp/lib/object-recipes.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import {storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {addRecipeToRuntime} from '@refinio/one.core/lib/object-recipes.js';
 import type {TimeNode, TimeDimensionValue, TimeRange} from './types/TimeTypes.js';
 import {timestampToTimeSpec} from './types/TimeTypes.js';
 import {TimeNodeRecipe, TimeDimensionValueRecipe} from './recipes/index.js';

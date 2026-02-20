@@ -10,8 +10,8 @@
  * - Changing character data creates a new Profile version (same idHash, new versionHash)
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Profile } from '@refinio/one.models-exp/lib/recipes/Leute/Profile.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Profile } from '@refinio/one.models/lib/recipes/Leute/Profile.js';
 import type { PersonTraits, PersonVoice } from '../recipes/PersonDescriptionRecipes.js';
 
 /**

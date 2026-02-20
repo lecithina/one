@@ -9,8 +9,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import path from 'path';
 import { fileURLToPath } from 'url';
 import os from 'os';
-import { getIdObject, storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import { getIdObject, storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
 
 // Handle bundled deployments where import.meta.url is undefined
 let __dirname: string;

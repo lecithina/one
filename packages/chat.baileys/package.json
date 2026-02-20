@@ -27,13 +27,13 @@
     "qrcode": "catalog:"
   },
   "peerDependencies": {
-    "@refinio/one.core-exp": "*",
-    "@refinio/one.models-exp": "*",
+    "@refinio/one.core": "*",
+    "@refinio/one.models": "*",
     "@whiskeysockets/baileys": "^6.7.0"
   },
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
-    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
+    "@refinio/one.models": "workspace:*",
     "@whiskeysockets/baileys": "catalog:",
     "@types/node": "catalog:",
     "@types/qrcode": "catalog:",

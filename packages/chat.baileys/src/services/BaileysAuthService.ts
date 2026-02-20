@@ -5,7 +5,7 @@
  * for session persistence across restarts.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { WhatsAppSession } from '../recipes/WhatsAppSessionRecipe.js';
 import type { AuthStateHandler } from './BaileysClient.js';
 import { initAuthCreds, type AuthenticationCreds } from '@whiskeysockets/baileys';

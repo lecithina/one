@@ -5,8 +5,8 @@
  * Access is determined by trust level (supply) meeting resource demand.
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 import type { EffectiveAccess } from '../recipes/EffectiveAccess.js';
 import type { AccessCertificate } from '../recipes/AccessCertificate.js';
 import type { FilterDecision, PolicyRule } from '../types/filter-types.js';

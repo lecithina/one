@@ -5,8 +5,8 @@
  * Versioned object indexed by person for fast lookups.
  */
 
-import type { Recipe, OneObjectTypeNames, Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { Recipe, OneObjectTypeNames, Person } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 /**
  * TrustDelegate - A person designated as a trust delegate whose trust decisions propagate.

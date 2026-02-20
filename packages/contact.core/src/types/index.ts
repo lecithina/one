@@ -1,4 +1,4 @@
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js'
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js'
 
 // Base contact request/response types
 export interface CreateContactRequest {

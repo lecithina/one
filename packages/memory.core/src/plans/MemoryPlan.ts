@@ -7,8 +7,8 @@
  */
 
 import type { Memory, Fact, Entity, Relationship } from '../types/Memory.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { OneObjectTypes } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { OneObjectTypes } from '@refinio/one.core/lib/recipes.js';
 import type { StoryFactory, ExecutionMetadata, OperationResult, Plan } from '@refinio/api/plan-system';
 
 /**

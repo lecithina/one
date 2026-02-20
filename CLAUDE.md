@@ -5,8 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Monorepo Overview
 
 This is a **pnpm + Turborepo monorepo** containing experimental versions of ONE packages. The monorepo was created by merging git histories from separate repositories:
-- `@refinio/one.core-exp` (packages/one.core-exp) - Decentralized object storage and synchronization
-- `@refinio/one.models-exp` (packages/one.models-exp) - Domain models and infrastructure built on one.core
+- `@refinio/one.core` (packages/one.core) - Decentralized object storage and synchronization
+- `@refinio/one.models` (packages/one.models) - Domain models and infrastructure built on one.core
 
 **Package Manager:** pnpm 9.15.0 (required for catalog: protocol)
 **Build Tool:** Turborepo
@@ -84,7 +84,7 @@ Build outputs: `dist/**`, `build/**`, `lib/**`
 **Trigger:** GitHub Actions > "Manual Publish (GH Packages)" > Run workflow
 
 **Options:**
-- Choose which packages to publish (one.core-exp, one.models-exp, or both)
+- Choose which packages to publish (one.core, one.models, or both)
 - Specify custom dist-tag (or leave empty to use branch name)
 - Publishes even if no changes detected
 
@@ -109,13 +109,13 @@ Build outputs: `dist/**`, `build/**`, `lib/**`
 
 **Install latest from a branch:**
 ```bash
-npm install @refinio/one.core-exp@main
-npm install @refinio/one.models-exp@feature--foo
+npm install @refinio/one.core@main
+npm install @refinio/one.models@feature--foo
 ```
 
 **Install specific commit version:**
 ```bash
-npm install @refinio/one.core-exp@0.6.1-beta-3-a1b2c3d
+npm install @refinio/one.core@0.6.1-beta-3-a1b2c3d
 ```
 
 ### Bumping Base Versions
@@ -147,7 +147,7 @@ Each package has its own CLAUDE.md with detailed architecture and development in
 
 ## Common Workflows
 
-### Making Changes to one.core-exp
+### Making Changes to one.core
 
 ```bash
 cd packages/core-exp
@@ -158,7 +158,7 @@ npx mocha test/build/instance-test.js --exit  # Run specific test
 
 **Important**: Tests run against compiled files in `test/build/`, not source. Always build before testing.
 
-### Making Changes to one.models-exp
+### Making Changes to one.models
 
 ```bash
 cd packages/models-exp
@@ -170,20 +170,20 @@ npx mocha --exit test/ChannelManager-test.js  # Run specific test
 
 ### Cross-Package Changes
 
-If you modify one.core-exp and need to test in one.models-exp:
+If you modify one.core and need to test in one.models:
 ```bash
 pnpm build    # Build all packages (Turborepo handles dependency order)
 cd packages/models-exp
-npm test      # Tests will use newly built one.core-exp
+npm test      # Tests will use newly built one.core
 ```
 
-The workspace dependency `"@refinio/one.core-exp": "workspace:*"` in models-exp ensures it uses the local version.
+The workspace dependency `"@refinio/one.core": "workspace:*"` in models-exp ensures it uses the local version.
 
 ## Architecture Relationships
 
-**Dependency flow**: `one.core-exp` ← `one.models-exp`
+**Dependency flow**: `one.core` ← `one.models`
 
-- **one.core-exp** is the foundation layer:
+- **one.core** is the foundation layer:
   - Content-addressable object storage
   - Microdata serialization (HTML-like format)
   - Recipe system for object schemas
@@ -191,7 +191,7 @@ The workspace dependency `"@refinio/one.core-exp": "workspace:*"` in models-exp 
   - Version tracking and merging
   - Platform-agnostic storage (Node.js/Browser)
 
-- **one.models-exp** builds on one.core:
+- **one.models** builds on one.core:
   - Domain-specific models (Person, Chat, Health data)
   - High-level API abstractions
   - Virtual filesystem layer
@@ -227,8 +227,8 @@ This means:
 - Never put internal packages in regular `dependencies` — always peer + dev
 
 **Important:** `one.core` and `one.models` use the `-exp` suffix in this repo:
-- `@refinio/one.core-exp` (not `@refinio/one.core`)
-- `@refinio/one.models-exp` (not `@refinio/one.models`)
+- `@refinio/one.core` (not `@refinio/one.core`)
+- `@refinio/one.models` (not `@refinio/one.models`)
 
 All other packages keep their original `@refinio/` names.
 
@@ -252,21 +252,21 @@ This monorepo preserves the complete git history from the original repositories:
 
 ## Important Caveats
 
-### one.core-exp Specific
+### one.core Specific
 - Microdata format is VERY strict (no spaces/newlines, exact property order)
 - Recipe property order affects hash computation
 - Version maps track object versions, reverse maps track references UP the tree
 - Plans control ALL object creation (ensures idempotency)
 - Platform-specific code selected at build time
 
-### one.models-exp Specific
+### one.models Specific
 - **Pairing alone does NOT sync contacts** - must grant access rights after pairing
 - Multiple ChannelManager implementations exist (verify which is active)
 - Known race condition in ChannelManager cache updates
 - Connection plugin architecture provides layered functionality
 
 ### Testing Gotchas
-- **one.core-exp**: Tests run from `test/build/`, must build before testing
-- **one.models-exp**: Tests also require build step before execution
+- **one.core**: Tests run from `test/build/`, must build before testing
+- **one.models**: Tests also require build step before execution
 - Both packages use Mocha with Chai for testing
 - Source maps enabled for debugging compiled tests

@@ -11,13 +11,13 @@
  * CHUM follows all references automatically when Topic is shared.
  */
 
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person, Group, HashGroup } from '@refinio/one.core-exp/lib/recipes.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
-import type { ChannelInfo } from '@refinio/one.models-exp/lib/recipes/ChannelRecipes.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import { createAccess } from '@refinio/one.core-exp/lib/access.js';
-import { SET_ACCESS_MODE } from '@refinio/one.core-exp/lib/storage-base-common.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person, Group, HashGroup } from '@refinio/one.core/lib/recipes.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
+import type { ChannelInfo } from '@refinio/one.models/lib/recipes/ChannelRecipes.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import { createAccess } from '@refinio/one.core/lib/access.js';
+import { SET_ACCESS_MODE } from '@refinio/one.core/lib/storage-base-common.js';
 
 /**
  * Result from creating a topic

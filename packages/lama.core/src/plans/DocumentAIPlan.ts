@@ -1,6 +1,6 @@
 // packages/lama.core/plans/DocumentAIPlan.ts
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js'
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js'
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js'
+import type { Person } from '@refinio/one.core/lib/recipes.js'
 import type { ProgressCallback, ExtractionProgress } from '../services/document-extraction/types.js'
 
 export interface DocumentAIPlanDeps {

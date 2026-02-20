@@ -8,10 +8,10 @@
  * Reason: ChannelManager processes existing messages on init, needs LLM cache populated.
  */
 
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import type ConnectionsModel from '@refinio/one.models-exp/lib/models/ConnectionsModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import type ConnectionsModel from '@refinio/one.models/lib/models/ConnectionsModel.js';
 
 export interface InitializationProgress {
   stage: string;

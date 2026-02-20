@@ -3,8 +3,8 @@
  * Represents an extracted keyword with frequency and relationships
  */
 
-import type { OneUnversionedObjectTypes } from '@refinio/one.core-exp/lib/recipes.js';
-import { storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type { OneUnversionedObjectTypes } from '@refinio/one.core/lib/recipes.js';
+import { storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
 
 /**
  * Create a Keyword object using ONE.core versioned storage

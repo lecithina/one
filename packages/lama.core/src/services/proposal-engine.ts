@@ -8,9 +8,9 @@
  * Reference: /specs/019-above-the-chat/research.md lines 59-72
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
 
 export interface ProposalConfig {
   matchWeight: number;

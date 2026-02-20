@@ -7,10 +7,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AssemblyListener } from './AssemblyListener.js';
 import type { Story } from '../types/Assembly.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 // Mock calculateHashOfObj to avoid needing recipe registration
-vi.mock('@refinio/one.core-exp/lib/util/object.js', () => ({
+vi.mock('@refinio/one.core/lib/util/object.js', () => ({
     calculateHashOfObj: vi.fn(async (obj: any) => {
         return `mock-hash-${Date.now()}-${Math.random()}` as SHA256Hash<any>;
     })

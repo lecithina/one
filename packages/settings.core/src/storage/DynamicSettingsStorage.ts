@@ -5,9 +5,9 @@
  * stored separately in SettingsStore (encrypted, local-only).
  */
 
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { SettingsStore } from '@refinio/one.core-exp/lib/system/settings-store.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { SettingsStore } from '@refinio/one.core/lib/system/settings-store.js';
 
 import { SettingsRegistry, type AllSettings, type SectionValues } from '../registry/SettingsRegistry.js';
 

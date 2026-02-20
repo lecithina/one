@@ -8,7 +8,7 @@ import type { LLM } from '@OneObjectInterfaces';
 import type { LLMAdapter, AdapterCapabilities, ChatMessage, ChatOptions, ChatResult } from './types.js';
 import { chatWithOpenAIHTTP } from '../openai-http.js';
 import { formatForStandardAPI } from '../context-budget-manager.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 
 const MessageBus = createMessageBus('OpenAIAdapter');
 

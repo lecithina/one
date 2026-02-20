@@ -11,10 +11,10 @@
 import {
   storeVersionedObject,
   getObjectByIdHash,
-} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 import type { Subject } from '../one-ai/types/Subject.js';
 
 const MessageBus = createMessageBus('ProposalsPlan');

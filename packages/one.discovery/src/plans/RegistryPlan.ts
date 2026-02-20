@@ -1,8 +1,8 @@
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
 import { KeywordMatcherPlan } from './KeywordMatcherPlan.js';
 import { IntentPlan, type Intent } from './IntentPlan.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks';
-import type { Person } from '@refinio/one.core-exp/lib/recipes';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks';
+import type { Person } from '@refinio/one.core/lib/recipes';
 
 /**
  * Trust levels for supply visibility

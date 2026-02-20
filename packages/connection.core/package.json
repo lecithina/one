@@ -87,8 +87,8 @@
   },
   "peerDependencies": {
     "@refinio/transport.core": "*",
-    "@refinio/one.core-exp": "*",
-    "@refinio/one.models-exp": "*",
+    "@refinio/one.core": "*",
+    "@refinio/one.models": "*",
     "@refinio/api": "*",
     "@refinio/trust.core": "*",
     "electron": "^32.3.3",
@@ -110,8 +110,8 @@
   },
   "devDependencies": {
     "@refinio/transport.core": "workspace:*",
-    "@refinio/one.core-exp": "workspace:*",
-    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
+    "@refinio/one.models": "workspace:*",
     "@refinio/api": "workspace:*",
     "@refinio/trust.core": "workspace:*",
     "@types/debug": "catalog:",

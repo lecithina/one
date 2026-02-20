@@ -11,8 +11,8 @@
  * - No identity coupling (no leuteModel, no channels)
  */
 
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 import type {
   InferenceServer,
   InferenceCapability,

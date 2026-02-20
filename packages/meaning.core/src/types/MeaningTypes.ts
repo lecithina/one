@@ -5,7 +5,7 @@
  * Semantic similarity is a dimension like time or space - closeness in meaning space.
  */
 
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
 
 // ============================================================================
 // Meaning Entities

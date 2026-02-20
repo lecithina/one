@@ -5,8 +5,8 @@
  * Only creates nodes when data exists at that time period.
  */
 
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import {storeUnversionedObject, getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import {storeUnversionedObject, getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import type {TimeNode, TimeSpec} from '../types/TimeTypes.js';
 import {getLevel, validateTimeSpec} from '../types/TimeTypes.js';
 

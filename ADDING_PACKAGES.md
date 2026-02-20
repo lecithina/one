@@ -118,12 +118,12 @@ If the new package depends on other packages in the monorepo, remove them from `
 ```json
 {
   "peerDependencies": {
-    "@refinio/one.core-exp": "*",
-    "@refinio/one.models-exp": "*"
+    "@refinio/one.core": "*",
+    "@refinio/one.models": "*"
   },
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
-    "@refinio/one.models-exp": "workspace:*"
+    "@refinio/one.core": "workspace:*",
+    "@refinio/one.models": "workspace:*"
   }
 }
 ```
@@ -133,7 +133,7 @@ By marking them as peer dependencies, you ensure that consumers of the package c
 
 ### 2.3 Update Import Paths (Critical!)
 
-Since the package name (and that of dependencies) changed (e.g., `@refinio/one.core` → `@refinio/one.core-exp`), you must update all imports:
+Since the package name (and that of dependencies) changed (e.g., `@refinio/one.core` → `@refinio/one.core`), you must update all imports:
 
 **In TypeScript/JavaScript files:**
 ```typescript
@@ -141,7 +141,7 @@ Since the package name (and that of dependencies) changed (e.g., `@refinio/one.c
 import { Instance } from '@refinio/one.core';
 
 // After
-import { Instance } from '@refinio/one.core-exp';
+import { Instance } from '@refinio/one.core';
 ```
 
 **Search and replace:**
@@ -152,8 +152,8 @@ cd packages/package-name
 grep -r "from '@refinio/one.core'" src/
 
 # Use your editor's find-and-replace or sed:
-find src/ -type f -name "*.ts" -exec sed -i "s/@refinio\/one.core/@refinio\/one.core-exp/g" {} +
-find test/ -type f -name "*.ts" -exec sed -i "s/@refinio\/one.core/@refinio\/one.core-exp/g" {} +
+find src/ -type f -name "*.ts" -exec sed -i "s/@refinio\/one.core/@refinio\/one.core/g" {} +
+find test/ -type f -name "*.ts" -exec sed -i "s/@refinio\/one.core/@refinio\/one.core/g" {} +
 ```
 
 **Don't forget:**
@@ -329,7 +329,7 @@ Create `packages/package-name/CLAUDE.md` with:
 - Common development workflows
 - Important caveats or gotchas
 
-See `packages/one.core-exp/CLAUDE.md` as a reference.
+See `packages/one.core/CLAUDE.md` as a reference.
 
 ### 5.2 Update Root CLAUDE.md
 
@@ -492,7 +492,7 @@ cd packages/one.tools-exp
 # Edit package.json: name -> @refinio/one.tools-exp, add publishConfig, etc.
 
 # 3. Update imports
-find src/ test/ -type f -name "*.ts" -exec sed -i 's/@refinio\/one\.core/@refinio\/one.core-exp/g' {} +
+find src/ test/ -type f -name "*.ts" -exec sed -i 's/@refinio\/one\.core/@refinio\/one.core/g' {} +
 
 # 4. Install and build
 cd ../..

@@ -13,7 +13,7 @@
 import type { LLM } from '@OneObjectInterfaces';
 import type { LLMAdapter, AdapterCapabilities, ChatMessage, ChatOptions, ChatResult } from './types.js';
 import type { LLMPlatform } from '../llm-platform.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 
 const MessageBus = createMessageBus('TransformersAdapter');
 

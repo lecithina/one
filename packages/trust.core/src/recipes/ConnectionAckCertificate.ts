@@ -5,9 +5,9 @@
  * The decrypted nonce proves key ownership, establishing trust.
  */
 
-import type { Recipe, OneObjectTypeNames, Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { License } from '@refinio/one.models-exp/lib/recipes/Certificates/License.js';
+import type { Recipe, OneObjectTypeNames, Person } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { License } from '@refinio/one.models/lib/recipes/Certificates/License.js';
 import type { ProfileResponse } from './ProfileResponse.js';
 
 /**

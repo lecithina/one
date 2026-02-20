@@ -8,11 +8,11 @@
  * are thin wrappers that inject platform-specific callbacks (streaming, progress).
  */
 
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
-import { storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
+import { storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
 import { AICreationService } from '../services/AICreateService.js';
 import { CreationContextCollector, type CreationContextProvider } from '../services/CreateContextCollector.js';
 

@@ -22,12 +22,12 @@ let _getAllIdObjectEntries: any = null;
 
 async function getStorageFunctions() {
   if (!_storeVersionedObject) {
-    const storage = await import('@refinio/one.core-exp/lib/storage-versioned-objects.js');
+    const storage = await import('@refinio/one.core/lib/storage-versioned-objects.js');
     _storeVersionedObject = storage.storeVersionedObject;
     _getObjectByIdHash = storage.getObjectByIdHash;
   }
   if (!_getAllIdObjectEntries) {
-    const reverseMap = await import('@refinio/one.core-exp/lib/reverse-map-query.js');
+    const reverseMap = await import('@refinio/one.core/lib/reverse-map-query.js');
     _getAllIdObjectEntries = reverseMap.getAllIdObjectEntries;
   }
   return {

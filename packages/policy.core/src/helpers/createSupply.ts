@@ -2,8 +2,8 @@
  * Helper functions for creating policy supplies
  */
 
-import type { Supply } from '@refinio/one.models-exp/lib/recipes/MatchingRecipes.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { Supply } from '@refinio/one.models/lib/recipes/MatchingRecipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { PolicyAction, RateLimitConfig } from '../types/decision.js';
 import type { CallerTypeHash, EntryPointHash } from '../types/registration.js';
 import { encodePolicyMatch } from '../engine/matching.js';

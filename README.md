@@ -8,8 +8,8 @@ To distinguish them from the official packages, they have the `-exp` suffix in t
 ## Packages
 
 ### Core
-- `@refinio/one.core-exp` - Decentralized object storage and synchronization
-- `@refinio/one.models-exp` - Domain models and infrastructure
+- `@refinio/one.core` - Decentralized object storage and synchronization
+- `@refinio/one.models` - Domain models and infrastructure
 
 ### Infrastructure
 - `@refinio/api` - Instance-based API server with QUICVC transport
@@ -84,16 +84,16 @@ So an install without a version specifier will not work.
 However, we set up tags for branches, so you can install the latest build from a branch like this:
 
 ```bash
-npm install @refinio/one.core-exp@main
-npm install @refinio/one.models-exp@feature-foo
+npm install @refinio/one.core@main
+npm install @refinio/one.models@feature-foo
 ```
 You can further browse all available packages and their versions [here](https://github.com/orgs/refinio/packages).
 The current version numbers have the following format:
 `${base-version}-${commitHash}`, e.g. `0.6.1-beta-3-b4fa01b9d`.
 
 ```bash
-npm install @refinio/one.core-exp@0.6.1-beta-3-a1b2c3d
-npm install @refinio/one.models-exp@14.1.0-beta-5-a1b2c3d
+npm install @refinio/one.core@0.6.1-beta-3-a1b2c3d
+npm install @refinio/one.models@14.1.0-beta-5-a1b2c3d
 ```
 
 We only publish new versions, when there are changes in the respective package in a commit.
@@ -101,7 +101,7 @@ So it might be that a specific commit version is not available for a package, if
 
 If experimental packages have dependencies to other experimental packages in this monorepo, these dependencies are set to peer dependencies.
 This means, they are not automatically installed when installing a package and need to be installed manually.
-For example, if `one.models-exp` depends on `one.core-exp`, you need to install both packages.
+For example, if `one.models` depends on `one.core`, you need to install both packages.
 
 Sometimes, there are issues when attempting to install a package that depends on another experimental package before installing that other package.
 In that case, first install the dependency package, and then install the package you wanted to install originally.
@@ -114,7 +114,7 @@ Using experimental packages, we assume that you know what you are doing.
 When using experimental packages as dependencies in your own projects, you need to make sure that your CI environment is set up to authenticate against GitHub Packages.
 We need to differentiate two cases here:
 1. CI environment is GitHub Actions in the same organization (@refinio). 
-   In this case, we can grant the repos access to the packages on the settings page of the package (For example for [one.models](https://github.com/orgs/refinio/packages/npm/one.models-exp/settings)).
+   In this case, we can grant the repos access to the packages on the settings page of the package (For example for [one.models](https://github.com/orgs/refinio/packages/npm/one.models/settings)).
    Here, we can add repositories that are allowed to access the package.
    Unfortunately, this has to be done for each package individually.
    Once access is granted, the `GITHUB_TOKEN` provided by GitHub Actions has access to the packages (see below how to use it).
@@ -192,8 +192,8 @@ one-experimental/
 ├── .github/
 │   └── workflows/           # GitHub Actions workflows
 ├── packages/                # All workspace packages (34 total)
-│   ├── one.core-exp/        # @refinio/one.core-exp
-│   ├── one.models-exp/      # @refinio/one.models-exp
+│   ├── one.core/        # @refinio/one.core
+│   ├── one.models/      # @refinio/one.models
 │   ├── lama.core/           # @refinio/lama.core
 │   ├── lama.ui/             # @refinio/lama.ui
 │   └── ...                  # See Packages section above
@@ -212,5 +212,5 @@ To add additional packages to this monorepo while preserving their git history, 
 ## History Preservation
 
 This monorepo was created by merging the following repositories while preserving their git histories:
-- `https://github.com/juergengeck/one.core` → `packages/one.core-exp`
-- `https://github.com/juergengeck/one.models` → `packages/one.models-exp`
+- `https://github.com/juergengeck/one.core` → `packages/one.core`
+- `https://github.com/juergengeck/one.models` → `packages/one.models`

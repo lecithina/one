@@ -6,9 +6,9 @@
  * with the API using cryptographically verifiable credentials.
  */
 
-import { createRandomString } from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
-import { createSignKeyPair, sign as signData, signatureVerify } from '@refinio/one.core-exp/lib/crypto/sign.js';
-import { createKeyPair } from '@refinio/one.core-exp/lib/crypto/encryption.js';
+import { createRandomString } from '@refinio/one.core/lib/system/crypto-helpers.js';
+import { createSignKeyPair, sign as signData, signatureVerify } from '@refinio/one.core/lib/crypto/sign.js';
+import { createKeyPair } from '@refinio/one.core/lib/crypto/encryption.js';
 
 export interface InvitationToken {
     token: string;

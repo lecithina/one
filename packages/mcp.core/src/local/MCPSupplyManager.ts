@@ -5,9 +5,9 @@
  * Node.js only
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { storeVersionedObject, getIdObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { storeVersionedObject, getIdObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
 import type { MCPSupply, MCPDemand, MCPCredential } from '../remote/types.js';
 
 export interface MCPSupplyManagerDependencies {

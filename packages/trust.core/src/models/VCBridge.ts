@@ -7,8 +7,8 @@
  * - VC → Certificate (for internal storage)
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 import type { Certificate } from '../recipes/Certificate.js';
 import type { TrustKeysCertificate } from '../recipes/TrustKeysCertificate.js';
 import type { VerifiableCredential } from '../recipes/VerifiableCredential.js';

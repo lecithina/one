@@ -6,7 +6,7 @@
 
 import type { PeerIdentity } from './platform-interfaces.js';
 import type { TrustLevel } from './connection-types.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 // Forward declarations to avoid circular imports
 type Profile = { $type$: 'Profile'; [key: string]: unknown };

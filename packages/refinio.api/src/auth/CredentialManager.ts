@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { createRandomString } from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
-import { createSignKeyPair, sign } from '@refinio/one.core-exp/lib/crypto/sign.js';
+import { createRandomString } from '@refinio/one.core/lib/system/crypto-helpers.js';
+import { createSignKeyPair, sign } from '@refinio/one.core/lib/crypto/sign.js';
 import { ClientIdentityCredential } from '../types.js';
 
 export interface AuthConfig {

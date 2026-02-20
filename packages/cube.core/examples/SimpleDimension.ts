@@ -8,9 +8,9 @@
  * consider specialized indexing like TimeDimension or AssemblyDimension.
  */
 
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
-import {storeVersionedObject} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import {getAllEntries} from '@refinio/one.core-exp/lib/reverse-map-query.js';
+import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import {storeVersionedObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {getAllEntries} from '@refinio/one.core/lib/reverse-map-query.js';
 import type {
     DimensionInstance,
     DimensionCriterion,
@@ -197,4 +197,4 @@ export class SimpleDimension implements DimensionInstance {
 }
 
 // Missing import for getObject
-import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';

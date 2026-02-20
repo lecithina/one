@@ -10,7 +10,7 @@
  * - GET /health - Health check
  */
 
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 import type {
   InferenceServer,
   ModelRef,

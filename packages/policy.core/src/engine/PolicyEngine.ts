@@ -4,7 +4,7 @@
  * Evaluates requests against Supply objects with policy: prefix
  */
 
-import type { Supply } from '@refinio/one.models-exp/lib/recipes/MatchingRecipes.js';
+import type { Supply } from '@refinio/one.models/lib/recipes/MatchingRecipes.js';
 import type { RequestContext } from '../types/context.js';
 import type { PolicyDecision, RateLimitInfo } from '../types/decision.js';
 import {

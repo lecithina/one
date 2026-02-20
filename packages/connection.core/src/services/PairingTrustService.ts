@@ -5,12 +5,12 @@
  * Based on one.leute's LeuteAccessRightsManager.trustPairingKeys implementation.
  */
 
-import { getAllEntries } from '@refinio/one.core-exp/lib/reverse-map-query.js'
-import { getObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js'
-import ProfileModel from '@refinio/one.models-exp/lib/models/Leute/ProfileModel.js'
-import { createAccess } from '@refinio/one.core-exp/lib/access.js'
-import { SET_ACCESS_MODE } from '@refinio/one.core-exp/lib/storage-base-common.js'
-import { wait } from '@refinio/one.core-exp/lib/util/promise.js'
+import { getAllEntries } from '@refinio/one.core/lib/reverse-map-query.js'
+import { getObject } from '@refinio/one.core/lib/storage-unversioned-objects.js'
+import ProfileModel from '@refinio/one.models/lib/models/Leute/ProfileModel.js'
+import { createAccess } from '@refinio/one.core/lib/access.js'
+import { SET_ACCESS_MODE } from '@refinio/one.core/lib/storage-base-common.js'
+import { wait } from '@refinio/one.core/lib/util/promise.js'
 
 /**
  * Trust the keys of a newly paired remote peer.

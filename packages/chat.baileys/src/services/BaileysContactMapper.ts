@@ -5,18 +5,18 @@
  * Creates new profiles for unknown contacts and adds WhatsApp endpoints to existing ones.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type { CommunicationEndpointTypes } from '@refinio/one.models-exp/lib/recipes/Leute/CommunicationEndpoints.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type { CommunicationEndpointTypes } from '@refinio/one.models/lib/recipes/Leute/CommunicationEndpoints.js';
 import type { WhatsAppContact } from '../types/index.js';
 import type { WhatsAppEndpoint } from '../recipes/WhatsAppEndpointRecipe.js';
 import type { WhatsAppChatPreferenceService } from './WhatsAppChatPreferenceService.js';
 
 // Pre-import modules for contact creation (avoid dynamic imports in hot path)
-import { createPersonIfNotExist } from '@refinio/one.models-exp/lib/misc/person.js';
-import { createDefaultKeysIfNotExist } from '@refinio/one.core-exp/lib/keychain/keychain.js';
-import ProfileModel from '@refinio/one.models-exp/lib/models/Leute/ProfileModel.js';
+import { createPersonIfNotExist } from '@refinio/one.models/lib/misc/person.js';
+import { createDefaultKeysIfNotExist } from '@refinio/one.core/lib/keychain/keychain.js';
+import ProfileModel from '@refinio/one.models/lib/models/Leute/ProfileModel.js';
 
 // Profiling utilities
 const PROFILE_CONTACTS = true; // Set to false to disable profiling

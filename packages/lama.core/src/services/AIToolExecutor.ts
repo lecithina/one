@@ -9,10 +9,10 @@
  * Emits 'tool-executed' events for listeners (e.g., JournalModule).
  */
 
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import { calculateHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import { calculateHashOfObj } from '@refinio/one.core/lib/util/object.js';
 
 import {
   type ToolTrace,

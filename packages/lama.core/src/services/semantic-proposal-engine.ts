@@ -7,8 +7,8 @@
  * Reference: Replaces Jaccard-only approach in proposal-engine.ts
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
 import type { MeaningQueryResult } from '@refinio/meaning.core';
 import type { SemanticDimension } from '@refinio/cube.core';
 import type { ProposalConfig, UnrankedProposal } from './proposal-engine.js';

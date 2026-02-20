@@ -5,15 +5,15 @@
  * Creates and validates handshake objects for peer discovery.
  */
 
-import { storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { createRandomNonce } from '@refinio/one.core-exp/lib/crypto/encryption.js';
-import type { CryptoApi } from '@refinio/one.core-exp/lib/crypto/CryptoApi.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { Profile } from '@refinio/one.models-exp/lib/recipes/Leute/Profile.js';
-import type { License } from '@refinio/one.models-exp/lib/recipes/Certificates/License.js';
-import type { PublicKey } from '@refinio/one.core-exp/lib/crypto/encryption.js';
+import { storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { createRandomNonce } from '@refinio/one.core/lib/crypto/encryption.js';
+import type { CryptoApi } from '@refinio/one.core/lib/crypto/CryptoApi.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type { Profile } from '@refinio/one.models/lib/recipes/Leute/Profile.js';
+import type { License } from '@refinio/one.models/lib/recipes/Certificates/License.js';
+import type { PublicKey } from '@refinio/one.core/lib/crypto/encryption.js';
 import type { ProfileResponse } from '../recipes/ProfileResponse.js';
 import type { ConnectionAckCertificate } from '../recipes/ConnectionAckCertificate.js';
 

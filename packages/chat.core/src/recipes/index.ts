@@ -43,4 +43,4 @@ export {
 // Re-export types
 export type { ChatMessage } from './ChatMessageRecipe.js';
 // Topic type is from one.models - re-export for convenience
-export type { Topic, TopicAISettings } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
+export type { Topic, TopicAISettings } from '@refinio/one.models/lib/recipes/ChatRecipes.js';

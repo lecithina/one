@@ -11,7 +11,7 @@
  * - Memory timelines (what AIs worked on over time)
  */
 
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 
 // Cube.core types (injected by platform)
 export type CubeStorage = any;

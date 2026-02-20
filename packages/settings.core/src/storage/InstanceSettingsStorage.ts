@@ -12,11 +12,11 @@
  * - Orchestration across instances
  */
 
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { SettingsStore } from '@refinio/one.core-exp/lib/system/settings-store.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Instance } from '@refinio/one.core-exp/lib/recipes.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { SettingsStore } from '@refinio/one.core/lib/system/settings-store.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Instance } from '@refinio/one.core/lib/recipes.js';
 
 import { SettingsRegistry, type SectionValues, type AllSettings } from '../registry/SettingsRegistry.js';
 

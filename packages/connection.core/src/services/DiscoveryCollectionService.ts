@@ -10,16 +10,16 @@
  * Platform-agnostic - depends on injected services.
  */
 
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
-import type { CryptoApi } from '@refinio/one.core-exp/lib/crypto/CryptoApi.js';
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
+import type { CryptoApi } from '@refinio/one.core/lib/crypto/CryptoApi.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { PeerIdentity, Transport } from '../types/platform-interfaces.js';
 import type { TrustLevel } from '../types/connection-types.js';
 import type { CollectedPeer } from '../types/collected-peer.js';
 import type { DiscoveryService } from '../discovery/DiscoveryService.js';
-import { hexToUint8Array } from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
-import type { HexString } from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
-import type { PublicKey } from '@refinio/one.core-exp/lib/crypto/encryption.js';
+import { hexToUint8Array } from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+import type { HexString } from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+import type { PublicKey } from '@refinio/one.core/lib/crypto/encryption.js';
 
 // Forward type declarations
 type Profile = { $type$: 'Profile'; [key: string]: unknown };

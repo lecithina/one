@@ -6,7 +6,7 @@
  *
  * This replaces the deprecated Keyword recipe which violated content-addressed principles.
  */
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
 
 export const KeywordCleanRecipe: Recipe = {
     $type$: 'Recipe',

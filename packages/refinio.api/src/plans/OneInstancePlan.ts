@@ -10,7 +10,7 @@ import {
   getInstanceOwnerIdHash,
   getInstanceOwnerEmail,
   getInstanceName
-} from '@refinio/one.core-exp/lib/instance.js';
+} from '@refinio/one.core/lib/instance.js';
 
 /**
  * ONE Instance Plan

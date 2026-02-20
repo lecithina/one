@@ -87,14 +87,14 @@
     "express": "catalog:"
   },
   "peerDependencies": {
-    "@refinio/one.core-exp": "*",
-    "@refinio/one.models-exp": "*",
+    "@refinio/one.core": "*",
+    "@refinio/one.models": "*",
     "@refinio/trust.core": "*",
     "@refinio/trust.abac": "*"
   },
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
-    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
+    "@refinio/one.models": "workspace:*",
     "@refinio/trust.core": "workspace:*",
     "@refinio/trust.abac": "workspace:*",
     "@refinio/one.discovery": "workspace:*",

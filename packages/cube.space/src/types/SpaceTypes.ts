@@ -4,7 +4,7 @@
  * TypeScript interfaces for cube.space entities using ONE.core branded types.
  */
 
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 
 // ============================================================================
 // Space Entities

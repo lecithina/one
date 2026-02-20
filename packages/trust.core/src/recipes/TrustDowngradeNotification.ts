@@ -5,8 +5,8 @@
  * for a vouched contact. Versioned object for persistence and dismissal tracking.
  */
 
-import type { Recipe, OneObjectTypeNames, Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { Recipe, OneObjectTypeNames, Person } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 
 /**
  * TrustDowngradeNotification - Notification when a delegate downgrades trust for a vouched contact.

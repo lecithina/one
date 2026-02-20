@@ -40,13 +40,13 @@
   "dependencies": {},
   "peerDependencies": {
     "@refinio/meaning.core": "*",
-    "@refinio/one.core-exp": "*",
-    "@refinio/one.models-exp": "*"
+    "@refinio/one.core": "*",
+    "@refinio/one.models": "*"
   },
   "devDependencies": {
     "@refinio/meaning.core": "workspace:*",
-    "@refinio/one.core-exp": "workspace:*",
-    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
+    "@refinio/one.models": "workspace:*",
     "@types/chai": "catalog:",
     "@types/mocha": "catalog:",
     "@types/node": "catalog:",

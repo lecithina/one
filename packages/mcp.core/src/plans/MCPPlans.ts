@@ -11,9 +11,9 @@ import { mcpManager, MCPSupplyManager } from '../local/index.js';
 import { MCPRemoteAdapter } from '../router/adapters/MCPRemoteAdapter.js';
 import type { PlanRouter } from '../router/PlanRouter.js';
 import type { PlanRegistry } from '../tools/PlanRegistry.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { getIdObject, storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { getIdObject, storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
 
 // ── Dependency interfaces ──────────────────────────────────────────────
 

@@ -10,7 +10,7 @@
  * hnswlib-node or a similar optimized library.
  */
 
-import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
 import type {
     MeaningNode,
     HNSWConfig,

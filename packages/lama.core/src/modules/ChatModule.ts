@@ -1,18 +1,18 @@
 // packages/lama.core/modules/ChatModule.ts
 import type { Module } from '@refinio/api';
 import { planRegistry } from '@refinio/api/registry';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
 import type { ContactDimension } from '../dimensions/ContactDimension.js';
 import type { TopicDimension } from '../dimensions/TopicDimension.js';
 import type { MessageDimension } from '../dimensions/MessageDimension.js';
 
 // ONE.core storage imports
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getObject, storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { getInstanceOwnerIdHash } from '@refinio/one.core-exp/lib/instance.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getObject, storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { getInstanceOwnerIdHash } from '@refinio/one.core/lib/instance.js';
 
 // Chat core plans (platform-agnostic business logic - chat-related)
 import { ChatPlan } from '@refinio/chat.core/plans/ChatPlan.js';

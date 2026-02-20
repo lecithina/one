@@ -3,11 +3,11 @@
  * Core navigation logic: tree building, LLM reasoning, subject placement
  */
 
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
-import { getObjectByIdHash, storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
+import { getObjectByIdHash, storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 
 import type {
   NavigableNode,

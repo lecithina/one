@@ -8,7 +8,7 @@
  * - LM Studio: GET /v1/models (OpenAI-compatible)
  */
 
-import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
 import { getServerRegistry } from './server-registry.js';
 import type { InferenceServer, HealthCheckResult, InferenceCapability, ModelRef } from './inference-types.js';
 

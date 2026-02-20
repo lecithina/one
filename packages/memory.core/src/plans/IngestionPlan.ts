@@ -8,9 +8,9 @@
  * plans for AI and topic management.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import { storeArrayBufferAsBlob } from '@refinio/one.core-exp/lib/storage-blob.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import { storeArrayBufferAsBlob } from '@refinio/one.core/lib/storage-blob.js';
 
 /**
  * System prompt for document knowledge extraction

@@ -9,17 +9,17 @@
  * Can be used from both Electron IPC and Web Worker contexts.
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { Invitation } from '@refinio/one.models-exp/lib/misc/ConnectionEstablishment/PairingManager.js';
-import type ConnectionsModel from '@refinio/one.models-exp/lib/models/ConnectionsModel.js';
-import type { ConnectionInfo as OneConnectionInfo } from '@refinio/one.models-exp/lib/misc/ConnectionEstablishment/LeuteConnectionsModule.js';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type { Invitation } from '@refinio/one.models/lib/misc/ConnectionEstablishment/PairingManager.js';
+import type ConnectionsModel from '@refinio/one.models/lib/models/ConnectionsModel.js';
+import type { ConnectionInfo as OneConnectionInfo } from '@refinio/one.models/lib/misc/ConnectionEstablishment/LeuteConnectionsModule.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
 import type { StoryFactory } from '@refinio/api/plan-system';
-import ProfileModel from '@refinio/one.models-exp/lib/models/Leute/ProfileModel.js';
-import { createAccess } from '@refinio/one.core-exp/lib/access.js';
-import { SET_ACCESS_MODE } from '@refinio/one.core-exp/lib/storage-base-common.js';
-import { getObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import ProfileModel from '@refinio/one.models/lib/models/Leute/ProfileModel.js';
+import { createAccess } from '@refinio/one.core/lib/access.js';
+import { SET_ACCESS_MODE } from '@refinio/one.core/lib/storage-base-common.js';
+import { getObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import { handlePairingCompletion } from '../connections/PairingPlan.js';
 
 /**

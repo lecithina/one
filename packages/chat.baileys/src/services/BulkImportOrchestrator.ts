@@ -16,12 +16,12 @@
  *   5. Commit transaction (atomic Instance update + resume events)
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { ChannelInfo, LinkedListEntry } from '@refinio/one.models-exp/lib/recipes/ChannelRecipes.js';
-import type { UnversionedObjectResult } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import type { VersionedObjectResult } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getIdObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type { ChannelInfo, LinkedListEntry } from '@refinio/one.models/lib/recipes/ChannelRecipes.js';
+import type { UnversionedObjectResult } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import type { VersionedObjectResult } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getIdObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
 // Transaction API stub — one.core doesn't have a transaction module.
 // The bulk import tracks topics/contacts/channels for logging purposes only.
 interface BulkTransaction {
@@ -40,7 +40,7 @@ function beginTransaction(): BulkTransaction {
 }
 async function commitTransaction(_txn: BulkTransaction): Promise<void> {}
 function abortTransaction(_txn: BulkTransaction): void {}
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
 import type { BaileysContactMapper } from './BaileysContactMapper.js';
 import type { BaileysMessageMapper } from './BaileysMessageMapper.js';
 import type { WhatsAppMessage } from '../types/index.js';

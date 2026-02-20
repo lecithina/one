@@ -8,8 +8,8 @@
  * 1. Instance Story - product = instanceId → Assembly for Instance
  * 2. Owner Story - product = ownerId → Assembly for Owner
  */
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person, Instance, OneObjectTypes } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person, Instance, OneObjectTypes } from '@refinio/one.core/lib/recipes.js';
 import type { StoryFactory, ExecutionMetadata, ExecutionResult, OperationResult, Plan } from '@refinio/api/plan-system';
 
 export interface InstancePlanDependencies {

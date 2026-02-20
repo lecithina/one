@@ -9,16 +9,16 @@
  * Platform code just needs to pass fundamental dependencies.
  */
 
-import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person, Group, HashGroup } from '@refinio/one.core-exp/lib/recipes.js';
-import type { SetAccessParam } from '@refinio/one.core-exp/lib/access.js';
-import type { Topic } from '@refinio/one.models-exp/lib/recipes/ChatRecipes.js';
-import type { ChannelInfo } from '@refinio/one.models-exp/lib/recipes/ChannelRecipes.js';
-import { SET_ACCESS_MODE } from '@refinio/one.core-exp/lib/storage-base-common.js';
-import { getObjectByIdHash, getIdObject, storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getObject, storeUnversionedObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { createAccess } from '@refinio/one.core-exp/lib/access.js';
+import type { SHA256IdHash, SHA256Hash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person, Group, HashGroup } from '@refinio/one.core/lib/recipes.js';
+import type { SetAccessParam } from '@refinio/one.core/lib/access.js';
+import type { Topic } from '@refinio/one.models/lib/recipes/ChatRecipes.js';
+import type { ChannelInfo } from '@refinio/one.models/lib/recipes/ChannelRecipes.js';
+import { SET_ACCESS_MODE } from '@refinio/one.core/lib/storage-base-common.js';
+import { getObjectByIdHash, getIdObject, storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getObject, storeUnversionedObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { createAccess } from '@refinio/one.core/lib/access.js';
 import { GroupPlan as GroupPlanImpl, GroupPlanStorageDeps } from './GroupPlan.js';
 import { createP2PTopic } from '../services/P2PTopicService.js';
 

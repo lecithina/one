@@ -117,7 +117,7 @@ await updateSettings({ temperature: 0.9 });
 ```typescript
 import { GlobalLLMSettingsManager } from '@lama/core/models';
 import { storeVersionedObject, getObjectByIdHash, calculateIdHashOfObj }
-  from '@refinio/one.core-exp';
+  from '@refinio/one.core';
 
 const manager = new GlobalLLMSettingsManager(
   {

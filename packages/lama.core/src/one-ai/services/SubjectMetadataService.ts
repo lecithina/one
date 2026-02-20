@@ -9,11 +9,11 @@
  * - Metadata = computed from Stories (changes don't create new Subject versions)
  */
 
-import { getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { getObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
-import { getAllIdObjectEntries } from '@refinio/one.core-exp/lib/reverse-map-query.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import { getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { getObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
+import { getAllIdObjectEntries } from '@refinio/one.core/lib/reverse-map-query.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { Subject } from '../types/Subject.js';
 import type { Story } from '@refinio/assembly.core';
 

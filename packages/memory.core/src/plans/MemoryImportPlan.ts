@@ -11,9 +11,9 @@
  * Returns the Memory via explode() - no wrapper types.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
-import type { AnyObjectCreation } from '@refinio/one.core-exp/lib/storage-base-common.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type { AnyObjectCreation } from '@refinio/one.core/lib/storage-base-common.js';
 
 /**
  * Trust status type (matches trust.core)
@@ -281,13 +281,13 @@ export class MemoryImportPlan {
     ): Promise<boolean> {
         try {
             const { signatureVerify, ensurePublicSignKey } = await import(
-                '@refinio/one.core-exp/lib/crypto/sign.js'
+                '@refinio/one.core/lib/crypto/sign.js'
             );
             const { hexToUint8ArrayWithCheck } = await import(
-                '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js'
+                '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js'
             );
             const { createCryptoHash } = await import(
-                '@refinio/one.core-exp/lib/system/crypto-helpers.js'
+                '@refinio/one.core/lib/system/crypto-helpers.js'
             );
 
             // Calculate hash of content

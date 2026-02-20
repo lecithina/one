@@ -5,8 +5,8 @@
  * Creates Stream object, appends chunks as BLOBs, indexes via cube.
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { BLOB, Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { BLOB, Person } from '@refinio/one.core/lib/recipes.js';
 import type { Stream, StreamStatus } from '../recipes/StreamRecipe.js';
 import type { MediaChunk } from '../recipes/MediaChunkRecipe.js';
 import type { ChunkMetadata } from '../adapters/MediaCodecAdapter.js';

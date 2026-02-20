@@ -5,7 +5,7 @@
  * Versioned object with userEmail as ID property
  */
 
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
 
 export const ProposalConfigRecipe: Recipe = {
     $type$: 'Recipe',

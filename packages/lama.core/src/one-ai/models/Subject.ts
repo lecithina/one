@@ -10,11 +10,11 @@
  * Subjects with identical keywords get same ID hash (ONE.core automatic deduplication)
  */
 
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
 import { createKeyword } from './Keyword.js';
 import type { Subject } from '../types/Subject.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
 import type { Keyword } from '../types/Keyword.js';
 import { EMBEDDING_MODEL } from '@refinio/meaning.core';
 import type { SemanticDimension } from '@refinio/cube.core';

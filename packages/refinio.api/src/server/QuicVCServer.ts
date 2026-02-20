@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
-import type { QuicTransport } from '@refinio/one.core-exp/lib/system/quic-transport.js';
-import { getInstanceIdHash } from '@refinio/one.core-exp/lib/instance.js';
+import type { QuicTransport } from '@refinio/one.core/lib/system/quic-transport.js';
+import { getInstanceIdHash } from '@refinio/one.core/lib/instance.js';
 import { InstanceAuthManager, AuthSession } from '../auth/InstanceAuthManager.js';
 import { OneObjectPlan } from '../plans/OneObjectPlan.js';
 import { OneRecipePlan } from '../plans/OneRecipePlan.js';

@@ -1,9 +1,9 @@
-import {SYSTEM} from '@refinio/one.core-exp/lib/system/platform.js';
-import {initInstance, closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
+import {SYSTEM} from '@refinio/one.core/lib/system/platform.js';
+import {initInstance, closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
 import {CubeCoreRecipes} from '../../dist/recipes/index.js';
 
 export async function initTestEnvironment(dbKey = 'trieTest'): Promise<void> {
-    await import(`@refinio/one.core-exp/lib/system/load-${SYSTEM}.js`);
+    await import(`@refinio/one.core/lib/system/load-${SYSTEM}.js`);
 
     await initInstance({
         name: 'trie-test',

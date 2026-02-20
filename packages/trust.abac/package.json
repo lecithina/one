@@ -35,13 +35,13 @@
     "clean": "rm -rf dist"
   },
   "peerDependencies": {
-    "@refinio/one.core-exp": "*",
-    "@refinio/one.models-exp": "*",
+    "@refinio/one.core": "*",
+    "@refinio/one.models": "*",
     "@refinio/trust.core": "*"
   },
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
-    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
+    "@refinio/one.models": "workspace:*",
     "@refinio/trust.core": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"

@@ -4,9 +4,9 @@
  * Enables dynamic discovery and exchange of knowledge objects across platforms
  */
 
-import { StateMachine } from '@refinio/one.models-exp/lib/misc/StateMachine.js'
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks'
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent'
+import { StateMachine } from '@refinio/one.models/lib/misc/StateMachine.js'
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks'
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent'
 
 import { Demand, type DemandData, type PropertyFilter } from '../recipes/Demand'
 import { Supply, type SupplyData } from '../recipes/Supply'

@@ -1,12 +1,12 @@
 // packages/lama.core/modules/InstanceModule.ts
 import type { Module } from '@refinio/api';
 import { planRegistry } from '@refinio/api/registry';
-import type LeuteModel from '@refinio/one.models-exp/lib/models/Leute/LeuteModel.js';
-import type ConnectionsModel from '@refinio/one.models-exp/lib/models/ConnectionsModel.js';
+import type LeuteModel from '@refinio/one.models/lib/models/Leute/LeuteModel.js';
+import type ConnectionsModel from '@refinio/one.models/lib/models/ConnectionsModel.js';
 import type { ConnectionPlan } from '@refinio/connection.core/plans/ConnectionPlan.js';
 import type { TrustPlan } from '@refinio/trust.core/plans/TrustPlan.js';
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Instance } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Instance } from '@refinio/one.core/lib/recipes.js';
 import { InstanceRegistryPlan, type InstanceEntry } from '../plans/InstanceRegistryPlan.js';
 
 /**

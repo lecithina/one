@@ -4,8 +4,8 @@
  * Creates MCPDemand objects and receives credentials from suppliers
  */
 
-import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import { storeVersionedObject } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import { storeVersionedObject } from '@refinio/one.core/lib/storage-versioned-objects.js';
 import type { MCPDemand, MCPCredential } from './types.js';
 import { MCPCredentialCache } from './MCPCredentialCache.js';
 

@@ -15,7 +15,7 @@ import { WhatsAppEndpointRecipe } from './WhatsAppEndpointRecipe.js';
 import { WhatsAppTopicMappingRecipe } from './WhatsAppTopicMappingRecipe.js';
 import { WhatsAppStatusRecipe } from './WhatsAppStatusRecipe.js';
 import { WhatsAppChatPreferenceRecipe } from './WhatsAppChatPreferenceRecipe.js';
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * All WhatsApp Baileys recipes for registration with ONE.core

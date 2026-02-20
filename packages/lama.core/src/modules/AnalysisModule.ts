@@ -9,8 +9,8 @@
  */
 import type { Module } from '@refinio/api';
 import { planRegistry } from '@refinio/api/registry';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
-import type TopicModel from '@refinio/one.models-exp/lib/models/Chat/TopicModel.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
+import type TopicModel from '@refinio/one.models/lib/models/Chat/TopicModel.js';
 import type { StoryFactory } from '@refinio/api/plan-system';
 import type { MemoryPlan as CoreMemoryPlan } from '@refinio/memory.core';
 

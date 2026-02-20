@@ -5,8 +5,8 @@
  * following the same pattern as LLMSettingsManager in the LAMA reference implementation
  */
 
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js'
-import { hasRecipe, getRecipe, getKnownTypes } from '@refinio/one.core-exp/lib/object-recipes.js'
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js'
+import { hasRecipe, getRecipe, getKnownTypes } from '@refinio/one.core/lib/object-recipes.js'
 
 /**
  * Default settings for word cloud visualization

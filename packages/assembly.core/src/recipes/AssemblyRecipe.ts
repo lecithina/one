@@ -9,7 +9,7 @@
  * Different versions can have different storyRef values.
  */
 
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
 
 export const AssemblyRecipe: Recipe = {
     $type$: 'Recipe' as const,

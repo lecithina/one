@@ -5,7 +5,7 @@
  * Based on QuicVC discovery patterns (UDP heartbeat broadcasts).
  */
 
-import { OEvent } from '@refinio/one.models-exp/lib/misc/OEvent.js';
+import { OEvent } from '@refinio/one.models/lib/misc/OEvent.js';
 import type { PeerIdentity } from '../types/platform-interfaces.js';
 import type { DiscoveryOptions } from '../types/connection-types.js';
 import { DiscoveryError } from '../utils/error-handling.js';

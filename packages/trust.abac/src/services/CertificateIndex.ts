@@ -11,8 +11,8 @@
  * - Fast O(1) lookups for common operations
  */
 
-import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
+import type { SHA256Hash, SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core/lib/recipes.js';
 import type { AccessCertificate } from '../recipes/AccessCertificate.js';
 import type { TrustLevel } from '../types/filter-types.js';
 import { trustLevelMeetsDemand } from '../types/filter-types.js';

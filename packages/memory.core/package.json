@@ -44,12 +44,12 @@
     "clean": "rm -rf dist"
   },
   "peerDependencies": {
-    "@refinio/one.core-exp": "*",
+    "@refinio/one.core": "*",
     "@refinio/meaning.core": "*",
     "@refinio/api": "*"
   },
   "devDependencies": {
-    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.core": "workspace:*",
     "@refinio/meaning.core": "workspace:*",
     "@refinio/api": "workspace:*",
     "typescript": "catalog:"

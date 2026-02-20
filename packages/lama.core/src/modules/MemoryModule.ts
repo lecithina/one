@@ -1,14 +1,14 @@
 // packages/lama.core/modules/MemoryModule.ts
 import type { Module } from '@refinio/api';
 import { planRegistry } from '@refinio/api/registry';
-import type ChannelManager from '@refinio/one.models-exp/lib/models/ChannelManager.js';
+import type ChannelManager from '@refinio/one.models/lib/models/ChannelManager.js';
 import type TopicAnalysisModel from '@refinio/lama.core/one-ai/models/TopicAnalysisModel.js';
 import type { SubjectsPlan } from '@refinio/lama.core/plans/SubjectsPlan.js';
 import type { StoryFactory } from '@refinio/api/plan-system';
 
 // ONE.core storage imports
-import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import { storeVersionedObject, getObjectByIdHash } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
 
 // Subject creation with embeddings
 import { createOrUpdateSubject } from '../one-ai/models/Subject.js';
@@ -105,7 +105,7 @@ export class MemoryModule implements Module {
       getObjectByIdHash,
       getInstanceOwner: async () => {
         // Get instance owner from oneCore
-        const { getInstanceOwnerIdHash } = await import('@refinio/one.core-exp/lib/instance.js');
+        const { getInstanceOwnerIdHash } = await import('@refinio/one.core/lib/instance.js');
         return getInstanceOwnerIdHash();
       },
       subjectsPlan: {
@@ -162,20 +162,20 @@ export class MemoryModule implements Module {
     if (this.deps.leuteModel && this.deps.auditService) {
       this.memoryExportPlan = new MemoryExportPlan({
         implode: async (hash) => {
-          const { implode } = await import('@refinio/one.core-exp/lib/microdata-imploder.js');
+          const { implode } = await import('@refinio/one.core/lib/microdata-imploder.js');
           return implode(hash);
         },
         leuteModel: this.deps.leuteModel,
         auditService: this.deps.auditService,
         createCryptoApi: async (owner) => {
-          const { createCryptoApiFromDefaultKeys } = await import('@refinio/one.core-exp/lib/keychain/keychain.js');
+          const { createCryptoApiFromDefaultKeys } = await import('@refinio/one.core/lib/keychain/keychain.js');
           return createCryptoApiFromDefaultKeys(owner);
         }
       });
 
       this.memoryImportPlan = new MemoryImportPlan({
         explode: async (html, expectedType) => {
-          const { explode } = await import('@refinio/one.core-exp/lib/microdata-exploder.js');
+          const { explode } = await import('@refinio/one.core/lib/microdata-exploder.js');
           return explode(html, expectedType as any);
         },
         storeVersionedObject,
@@ -263,7 +263,7 @@ export class MemoryModule implements Module {
       return;
     }
 
-    const { getInstanceOwnerIdHash } = await import('@refinio/one.core-exp/lib/instance.js');
+    const { getInstanceOwnerIdHash } = await import('@refinio/one.core/lib/instance.js');
 
     this.memoryAutoExportPlan = new MemoryAutoExportPlan({
       memoryExportPlan: this.memoryExportPlan,

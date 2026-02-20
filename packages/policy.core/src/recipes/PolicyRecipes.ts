@@ -2,7 +2,7 @@
  * ONE.core Recipes for policy objects
  */
 
-import type { Recipe } from '@refinio/one.core-exp/lib/recipes.js';
+import type { Recipe } from '@refinio/one.core/lib/recipes.js';
 
 /**
  * CallerType Recipe - defines a type of caller
