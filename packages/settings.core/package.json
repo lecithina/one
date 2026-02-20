@@ -1,0 +1,55 @@
+{
+  "name": "@refinio/settings.core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Platform-agnostic settings management for LAMA",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./hooks/*": "./dist/hooks/*",
+    "./plans/*": "./dist/plans/*",
+    "./recipes/*": "./dist/recipes/*",
+    "./registry/*": "./dist/registry/*",
+    "./storage/*": "./dist/storage/*",
+    "./types/*": "./dist/types/*",
+    "./utils/*": "./dist/utils/*"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "clean": "find src -type f \\( -name '*.js' -o -name '*.d.ts' -o -name '*.js.map' \\) -delete",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "settings",
+    "configuration",
+    "lama"
+  ],
+  "author": "LAMA Team",
+  "license": "ISC",
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/one.models-exp": "*",
+    "react": ">=17.0.0"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.models-exp": "workspace:*",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.7.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/settings.core"
+  }
+}

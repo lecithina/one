@@ -1,0 +1,3 @@
+# Build output in src/ (TypeScript compiles to lib/)
+src/**/*.js
+src/**/*.d.ts
