@@ -1,0 +1,63 @@
+{
+  "name": "@refinio/cube.core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cube Core - Multidimensional datacube with pluggable dimensions",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "test": "npm run build && npx mocha test/build/**/*-test.js --exit",
+    "test:integration": "npm run build && npx mocha test/build/integration/**/*-test.js --exit",
+    "clean": "rm -rf dist test/build"
+  },
+  "files": [
+    "dist",
+    "src",
+    "@OneObjectInterfaces.d.ts",
+    "README.md",
+    "CLAUDE.md"
+  ],
+  "types": "./@OneObjectInterfaces.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./@OneObjectInterfaces": "./@OneObjectInterfaces.d.ts",
+    "./recipes/*": "./dist/recipes/*",
+    "./types/*": "./dist/types/*",
+    "./storage/*": "./dist/storage/*",
+    "./query/*": "./dist/query/*",
+    "./dimensions/*": "./dist/dimensions/*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/cube.core"
+  },
+  "author": "cube.core Team",
+  "license": "MIT",
+  "dependencies": {},
+  "peerDependencies": {
+    "@refinio/meaning.core": "*",
+    "@refinio/one.core-exp": "*",
+    "@refinio/one.models-exp": "*"
+  },
+  "devDependencies": {
+    "@refinio/meaning.core": "workspace:*",
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.models-exp": "workspace:*",
+    "@types/chai": "^4.3.0",
+    "@types/mocha": "^10.0.0",
+    "@types/node": "^22.0.0",
+    "chai": "^4.3.0",
+    "mocha": "^10.2.0",
+    "source-map-support": "^0.5.21",
+    "typescript": "^5.7.2"
+  },
+  "mocha": {
+    "require": [
+      "source-map-support/register"
+    ],
+    "enable-source-maps": true
+  }
+}
