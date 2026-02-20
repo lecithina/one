@@ -1,0 +1,102 @@
+/* packages/lama.ui/src/components/shared/UploadButton.css */
+
+.upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.upload-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Size variants */
+.upload-btn-small {
+  padding: 4px;
+  color: #9ca3af;
+}
+
+.upload-btn-small:hover:not(:disabled) {
+  color: #3b82f6;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+}
+
+.upload-btn-medium {
+  padding: 8px;
+  color: #6b7280;
+}
+
+.upload-btn-medium:hover:not(:disabled) {
+  color: #3b82f6;
+  background: rgba(59, 130, 246, 0.1);
+  border-radius: 6px;
+}
+
+.upload-btn-large {
+  padding: 12px;
+  color: #6b7280;
+}
+
+.upload-btn-large:hover:not(:disabled) {
+  color: #3b82f6;
+  background: rgba(59, 130, 246, 0.1);
+  border-radius: 8px;
+}
+
+/* FAB variant */
+.upload-btn-fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+  color: #6b7280;
+  z-index: 1000;
+}
+
+.upload-btn-fab:hover:not(:disabled) {
+  color: #3b82f6;
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.upload-btn-fab:active:not(:disabled) {
+  background: rgba(59, 130, 246, 0.2);
+}
+
+/* Dark theme adjustments */
+[data-theme="dark"] .upload-btn-small {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .upload-btn-small:hover:not(:disabled) {
+  color: #60a5fa;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .upload-btn-medium,
+[data-theme="dark"] .upload-btn-large {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .upload-btn-medium:hover:not(:disabled),
+[data-theme="dark"] .upload-btn-large:hover:not(:disabled) {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.15);
+}
+
+[data-theme="dark"] .upload-btn-fab {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .upload-btn-fab:hover:not(:disabled) {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.15);
+}
