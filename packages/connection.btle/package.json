@@ -1,0 +1,60 @@
+{
+  "name": "@refinio/connection.btle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cross-platform BTLE discovery and communication for lama applications",
+  "main": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/esm/index.js",
+      "types": "./dist/types/index.d.ts"
+    },
+    "./adapters/node": {
+      "import": "./dist/esm/adapters/node.js",
+      "types": "./dist/types/adapters/node.d.ts"
+    },
+    "./adapters/react-native": {
+      "import": "./dist/esm/adapters/react-native.js",
+      "types": "./dist/types/adapters/react-native.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "ios"
+  ],
+  "scripts": {
+    "build": "npm run build:esm && npm run build:types",
+    "build:esm": "tsc --project tsconfig.esm.json",
+    "build:types": "tsc --project tsconfig.json --declaration --emitDeclarationOnly --outDir dist/types",
+    "clean": "rm -rf dist",
+    "test": "echo 'No tests yet'"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/juergengeck/one-experimental.git",
+    "directory": "packages/connection.btle"
+  },
+  "peerDependencies": {
+    "@abandonware/noble": "^1.9.2-0",
+    "@abandonware/bleno": "^0.5.1-0 || ^0.6.0",
+    "react-native-ble-plx": "^3.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@abandonware/noble": {
+      "optional": true
+    },
+    "@abandonware/bleno": {
+      "optional": true
+    },
+    "react-native-ble-plx": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.2"
+  }
+}
