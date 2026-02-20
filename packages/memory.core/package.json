@@ -1,0 +1,70 @@
+{
+  "name": "@refinio/memory.core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Platform-agnostic memory management for LAMA",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./plans/*": {
+      "import": "./dist/plans/*",
+      "types": "./dist/plans/*.d.ts"
+    },
+    "./services/*": {
+      "import": "./dist/services/*",
+      "types": "./dist/services/*.d.ts"
+    },
+    "./initialization/*": {
+      "import": "./dist/initialization/*",
+      "types": "./dist/initialization/*.d.ts"
+    },
+    "./recipes/*": {
+      "import": "./dist/recipes/*",
+      "types": "./dist/recipes/*.d.ts"
+    },
+    "./types/*": {
+      "import": "./dist/types/*",
+      "types": "./dist/types/*.d.ts"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/memory.core"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/meaning.core": "*",
+    "@refinio/api": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/meaning.core": "workspace:*",
+    "@refinio/api": "workspace:*",
+    "typescript": "^5.7.2"
+  },
+  "keywords": [
+    "memory",
+    "chat-memory",
+    "lama",
+    "one.core"
+  ],
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "package.json"
+  ],
+  "author": "",
+  "license": "MIT"
+}
