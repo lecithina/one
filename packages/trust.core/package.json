@@ -1,0 +1,49 @@
+{
+  "name": "@refinio/trust.core",
+  "version": "1.0.0",
+  "description": "Trust Core - Platform-agnostic trust and identity management",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "clean": "find . -name '*.js' -not -path './node_modules/*' -not -path './packages/*' -delete"
+  },
+  "files": [
+    "dist",
+    "src/**/*.ts"
+  ],
+  "exports": {
+    "./models": "./dist/models/index.js",
+    "./models/*": "./dist/models/*",
+    "./types": "./dist/types/index.js",
+    "./types/*": "./dist/types/*",
+    "./plans": "./dist/plans/index.js",
+    "./plans/*": "./dist/plans/*",
+    "./services": "./dist/services/index.js",
+    "./services/*": "./dist/services/*",
+    "./recipes": "./dist/recipes/index.js",
+    "./recipes/*": "./dist/recipes/*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/trust.core"
+  },
+  "author": "lama.one Team",
+  "license": "MIT",
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/one.models-exp": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.models-exp": "workspace:*",
+    "@types/chai-as-promised": "^8.0.2",
+    "@types/node": "^22.0.0",
+    "@types/passport-http": "^0.3.11",
+    "@types/qrcode": "^1.5.0",
+    "@types/ws": "^8.5.0",
+    "typescript": "^5.7.2"
+  }
+}
