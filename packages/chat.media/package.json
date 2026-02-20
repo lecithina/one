@@ -1,0 +1,43 @@
+{
+  "name": "@refinio/chat.media",
+  "version": "1.0.0",
+  "description": "Unified media subsystem for chat - images, voice, video, streams",
+  "type": "module",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./recipes/*": "./dist/recipes/*",
+    "./adapters/*": "./dist/adapters/*",
+    "./dimensions/*": "./dist/dimensions/*",
+    "./services/*": "./dist/services/*",
+    "./constants/*": "./dist/constants/*"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/chat.media"
+  },
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/one.models-exp": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.models-exp": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.2"
+  },
+  "author": "lama.one Team",
+  "license": "MIT"
+}
