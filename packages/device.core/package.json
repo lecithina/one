@@ -1,0 +1,44 @@
+{
+  "name": "@refinio/device.core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Device discovery and management for ONE platform",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/device.core"
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf lib",
+    "watch": "tsc --watch",
+    "test": "vitest"
+  },
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/one.models-exp": "*",
+    "@refinio/one.discovery": "*",
+    "@refinio/trust.core": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/one.discovery": "workspace:*",
+    "@refinio/trust.core": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  },
+  "author": "Refinio",
+  "license": "MIT",
+  "keywords": [
+    "device",
+    "discovery",
+    "iot",
+    "bluetooth",
+    "one-platform"
+  ]
+}
