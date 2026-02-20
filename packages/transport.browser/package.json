@@ -1,0 +1,49 @@
+{
+  "name": "@refinio/transport.browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser WebRTC transport implementation for Refinio ONE",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/transport.browser"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "transport",
+    "webrtc",
+    "browser",
+    "p2p"
+  ],
+  "author": "Lama Development Team",
+  "license": "MIT",
+  "peerDependencies": {
+    "@refinio/transport.core": "*"
+  },
+  "devDependencies": {
+    "@refinio/transport.core": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
