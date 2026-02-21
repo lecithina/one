@@ -43,6 +43,10 @@ export interface ContactCardProps {
   certificates?: Certificate[]
   /** AI model info for AI contacts */
   modelInfo?: AIModelInfo
+  /** Extra sections rendered after built-in sections */
+  extraSections?: React.ReactNode
+  /** When false, hides built-in sections (Profiles, Trust, etc.) and only shows extraSections. Default: true */
+  showBuiltinSections?: boolean
   onSelect?: (id: string) => void
   onEdit?: (id: string) => void
   onSendMessage?: (id: string) => void
@@ -91,6 +95,8 @@ export function ContactCard({
   trustPaths = [],
   certificates = [],
   modelInfo,
+  extraSections,
+  showBuiltinSections = true,
   onSelect,
   onEdit,
   onSendMessage,
@@ -411,6 +417,7 @@ export function ContactCard({
       onExpandChange={handleExpandChangeWithAI}
       contextMenu={contextMenu}
     >
+      {showBuiltinSections && <>
       {/* Profiles Section - shown when expanded */}
       <ExpandableSection
         label={`Profiles${profiles.length > 0 ? ` (${profiles.length})` : ''}`}
@@ -734,6 +741,8 @@ export function ContactCard({
           </div>
         )}
       </ExpandableSection>
+      </>}
+      {extraSections}
     </ExpandableCard>
   )
 }
