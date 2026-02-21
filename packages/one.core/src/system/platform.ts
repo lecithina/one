@@ -11,29 +11,26 @@ import {createError} from '../errors.js';
  * @module
  */
 
-/* eslint-disable @typescript-eslint/no-implied-eval */
+// Platform detection using typeof checks (CSP-safe, no eval/new Function needed).
+// typeof on undeclared identifiers is valid JS and returns "undefined" without throwing.
 
-// "new Function" is used to work around TypeScript errors for all the unknown symbols
+declare const WorkerGlobalScope: Function | undefined;
+declare const importScripts: Function | undefined;
 
-export const isWebWorker: boolean = new Function(
-    'return typeof WorkerGlobalScope !== "undefined" && ' +
-        'typeof importScripts === "function" && ' +
-        'self instanceof WorkerGlobalScope;'
-)();
+export const isWebWorker: boolean =
+    typeof WorkerGlobalScope !== 'undefined' &&
+    typeof importScripts === 'function' &&
+    self instanceof (WorkerGlobalScope as Function);
 
 // isBrowser should be true for both main thread browser AND Web Workers
-export const isBrowser: boolean = new Function(
-    'return (typeof window !== "undefined" && typeof window.document !== "undefined") || ' +
-        '(typeof WorkerGlobalScope !== "undefined" && ' +
-        'typeof importScripts === "function" && ' +
-        'self instanceof WorkerGlobalScope);'
-)();
+export const isBrowser: boolean =
+    (typeof window !== 'undefined' && typeof window.document !== 'undefined') ||
+    isWebWorker;
 
-export const isNode: boolean = new Function(
-    'return typeof process === "object" && ' +
-        'typeof process.versions === "object" && ' +
-        'typeof process.versions.node === "string";'
-)();
+export const isNode: boolean =
+    typeof process === 'object' &&
+    typeof process.versions === 'object' &&
+    typeof process.versions.node === 'string';
 
 // We're not running in Expo/React Native - this is desktop Electron
 export const isExpo: boolean = false;
