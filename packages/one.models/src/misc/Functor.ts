@@ -11,8 +11,6 @@ export interface Functor<T extends (...arg: any) => any> {
  * Javascript / typescript don't support overriding operators. But you can use a trick by creating a function when 'new'
  * is called and making the original class a prototype of the returned function.
  *
- * Deriving from 'Function' is not really required, but with it you get all the members of a function object.
- *
  * Note: This redefines the prototype of a function with setPrototypeOf. According to MDN this might come with severe
  * speed penalties, because this will disable some optimizations in certain runtimes.
  * - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/setPrototypeOf
@@ -35,8 +33,12 @@ export interface Functor<T extends (...arg: any) => any> {
  * **Q**: What is the single unnamed parameter in the functor interface?<br>
  * **A**: That the interface is directly callable
  * - https://www.typescriptlang.org/docs/handbook/interfaces.html#hybrid-types<br>
+ *
+ * Note: Does not extend Function to avoid CSP 'unsafe-eval' violations. The callable
+ * behavior comes from setPrototypeOf, not from Function inheritance.
  */
-export class Functor<T extends (...arg: any) => any> extends Function {
+// @ts-ignore - Constructor returns a different type than the class (the callable function)
+export class Functor<T extends (...arg: any) => any> {
     /**
      * Constructs the callable class.
      *
@@ -44,7 +46,6 @@ export class Functor<T extends (...arg: any) => any> extends Function {
      *            derived class you can safely use 'this'.
      */
     constructor(f: (...args: Parameters<T>) => any) {
-        super();
         return Object.setPrototypeOf(f, new.target.prototype);
     }
 }
