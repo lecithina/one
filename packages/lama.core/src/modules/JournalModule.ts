@@ -172,6 +172,7 @@ export class JournalModule implements Module {
       assemblyPlan: this.assemblyPlan,
       assemblyDimension: this.assemblyDimension,
       ownerId: ownerId as SHA256IdHash<Person>,
+      instanceIdHash: instanceIdHash as SHA256IdHash<any>,
       getInstanceVersionHash: async () => {
         if (!instanceIdHash) {
           throw new Error('Instance ID not available');

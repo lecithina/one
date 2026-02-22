@@ -61,6 +61,8 @@ export interface EventRecordingPlanDeps {
   assemblyPlan: AssemblyPlan;
   assemblyDimension: AssemblyDimension;
   ownerId: SHA256IdHash<Person>;
+  /** Instance idHash — used as default entity for system events (instead of ownerId). */
+  instanceIdHash?: SHA256IdHash<any>;
   getInstanceVersionHash: () => Promise<string>;
   onIndexed?: () => Promise<void>;
 }
@@ -69,6 +71,7 @@ export class EventRecordingPlan {
   private assemblyPlan: AssemblyPlan;
   private assemblyDimension: AssemblyDimension;
   private ownerId: SHA256IdHash<Person>;
+  private instanceIdHash?: SHA256IdHash<any>;
   private getInstanceVersionHash: () => Promise<string>;
   private onIndexed?: () => Promise<void>;
 
@@ -76,6 +79,7 @@ export class EventRecordingPlan {
     this.assemblyPlan = deps.assemblyPlan;
     this.assemblyDimension = deps.assemblyDimension;
     this.ownerId = deps.ownerId;
+    this.instanceIdHash = deps.instanceIdHash;
     this.getInstanceVersionHash = deps.getInstanceVersionHash;
     this.onIndexed = deps.onIndexed;
   }
@@ -184,15 +188,27 @@ export class EventRecordingPlan {
 
   /**
    * Create Assembly for a system event (generic)
+   *
+   * @param entity - Optional entity idHash. When provided, the assembly is keyed
+   *   to this entity (e.g. a Patient person or an Import object). When omitted,
+   *   falls back to instanceIdHash (the Instance, not the owner Person) so that
+   *   genuine system events don't collide with each other via the owner dimension.
    */
   async createSystemEventAssembly(
     domain: string,
     eventType: string,
     title: string,
-    details?: Record<string, unknown>
+    details?: Record<string, unknown>,
+    entity?: string
   ): Promise<SHA256IdHash<any> | null> {
     try {
-      console.log(`[EventRecordingPlan] Creating Assembly for system event: ${eventType}`);
+      // Determine the entity for this assembly:
+      // 1. Explicit entity from caller (patient id, import id, etc.)
+      // 2. Instance idHash (for genuine system events)
+      // 3. ownerId as last resort (backward compat)
+      const assemblyEntity = (entity ?? this.instanceIdHash ?? this.ownerId) as SHA256IdHash<any>;
+
+      console.log(`[EventRecordingPlan] Creating Assembly for system event: ${eventType} (entity: ${String(assemblyEntity).substring(0, 8)}...)`);
 
       const planResult = await this.assemblyPlan.createPlan({
         id: `SystemEvent.${domain}`,
@@ -215,7 +231,7 @@ export class EventRecordingPlan {
       });
 
       const assemblyResult = await this.assemblyPlan.createAssembly({
-        entity: this.ownerId,
+        entity: assemblyEntity,
         storyRef: storyResult.idHash,
         title
       });
