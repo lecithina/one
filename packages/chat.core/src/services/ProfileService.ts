@@ -219,4 +219,41 @@ export class ProfileService {
 
     console.log('[ProfileService] PersonName set successfully:', name);
   }
+
+  /**
+   * Set contact email as Email communication endpoint on a person's profile.
+   * Replaces any existing Email endpoint.
+   */
+  async setContactEmail(personId: SHA256IdHash<Person>, email: string): Promise<void> {
+    console.log('[ProfileService] Setting contact email:', email);
+
+    if (!email || email.trim().length === 0) {
+      throw new Error('Email cannot be empty');
+    }
+
+    const someone = await this.leuteModel.getSomeone(personId);
+    if (!someone) {
+      throw new Error('Person not found');
+    }
+
+    const profile = await someone.mainProfile();
+    if (!profile) {
+      throw new Error('Profile not found');
+    }
+
+    // Remove existing Email endpoints
+    profile.communicationEndpoints = profile.communicationEndpoints.filter(
+      (ep: any) => ep.$type$ !== 'Email'
+    );
+
+    // Add new Email endpoint
+    profile.communicationEndpoints.push({
+      $type$: 'Email' as const,
+      email: email.trim()
+    });
+
+    await profile.saveAndLoad();
+
+    console.log('[ProfileService] Contact email set successfully:', email);
+  }
 }
