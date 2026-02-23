@@ -117,10 +117,9 @@ export function usePlans(): LAMAPlansContext {
   const plans = useContext(PlansContext)
 
   if (!plans) {
-    throw new Error(
-      'usePlans must be used within PlansProvider. ' +
-      'Wrap your app with <PlansProvider plans={...}> at the root.'
-    )
+    // Return empty context — allows shared components (e.g. JournalView)
+    // to work in apps that pass data via props without a PlansProvider.
+    return {} as LAMAPlansContext
   }
 
   return plans
