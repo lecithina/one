@@ -5,7 +5,7 @@
  * journal entry. Displayed on the right side of the Journal layout.
  */
 
-import { User, Layers, MessageSquare, Shield, FileText, Clock, Hash, KeyRound, ExternalLink, Brain, BookOpen } from 'lucide-react'
+import { User, Layers, MessageSquare, Shield, FileText, Clock, Hash, KeyRound, ExternalLink, Brain, BookOpen, UserCheck, Server, UserPlus, ClipboardList, Thermometer, Droplets, Upload, Activity } from 'lucide-react'
 import { Card, CardHeader, CardTitle } from '../ui/card'
 import { ExpandableSection } from '../ui/expandable-section'
 import { ScrollArea } from '../ui/scroll-area'
@@ -52,6 +52,14 @@ export function JournalDetailView({
 
   const planType = getPlanType(item.story.id)
 
+  // Extract SystemEvent subtype from story ID: "SystemEvent.role:assigned(ts)" → "role:assigned"
+  const getSystemEventSubtype = (storyId: string): string => {
+    const afterDot = storyId.indexOf('.')
+    if (afterDot < 0) return ''
+    const parenIdx = storyId.indexOf('(', afterDot)
+    return parenIdx > 0 ? storyId.substring(afterDot + 1, parenIdx) : storyId.substring(afterDot + 1)
+  }
+
   // Determine icon based on plan type
   const getIcon = () => {
     switch (planType) {
@@ -65,6 +73,21 @@ export function JournalDetailView({
         return <MessageSquare className="h-5 w-5 text-green-500" />
       case 'CAPlan':
         return <KeyRound className="h-5 w-5 text-amber-500" />
+      case 'SystemEvent': {
+        const subtype = getSystemEventSubtype(item.story.id)
+        switch (subtype) {
+          case 'user:registered': return <UserCheck className="h-5 w-5 text-teal-500" />
+          case 'instance:registered': return <Server className="h-5 w-5 text-indigo-500" />
+          case 'role:assigned': return <Shield className="h-5 w-5 text-amber-500" />
+          case 'patient:created': return <UserPlus className="h-5 w-5 text-green-500" />
+          case 'clinical:questionnaire': return <ClipboardList className="h-5 w-5 text-pink-500" />
+          case 'clinical:diary': return <FileText className="h-5 w-5 text-blue-500" />
+          case 'clinical:bodyTemperature': return <Thermometer className="h-5 w-5 text-orange-500" />
+          case 'clinical:wbc': return <Droplets className="h-5 w-5 text-red-500" />
+          case 'import:data': return <Upload className="h-5 w-5 text-blue-500" />
+          default: return <Activity className="h-5 w-5 text-purple-500" />
+        }
+      }
       default:
         return <Layers className="h-5 w-5 text-gray-500" />
     }
@@ -83,6 +106,8 @@ export function JournalDetailView({
         return 'chat'
       case 'CAPlan':
         return 'certificate'
+      case 'SystemEvent':
+        return 'activity'
       default:
         return 'unknown'
     }
@@ -104,6 +129,8 @@ export function JournalDetailView({
         return 'bg-green-500/10 text-green-700 dark:text-green-300'
       case 'CAPlan':
         return 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+      case 'SystemEvent':
+        return 'bg-purple-500/10 text-purple-700 dark:text-purple-300'
       default:
         return 'bg-gray-500/10 text-gray-700 dark:text-gray-300'
     }
@@ -117,6 +144,7 @@ export function JournalDetailView({
   // Get human-readable action label based on story ID pattern
   const getActionLabel = (): string => {
     const storyId = item.story.id
+    if (planType === 'SystemEvent') return ''
     if (storyId.includes('.createAI(') || storyId.includes('.createSomeone(')) return 'Created'
     if (storyId.includes('.update')) return 'Updated'
     if (storyId.includes('.delete')) return 'Deleted'
@@ -137,6 +165,7 @@ export function JournalDetailView({
       case 'chat': return 'Open Chat'
       case 'instance': return 'View Device'
       case 'certificate': return 'View Certificate'
+      case 'activity': return 'View Activity'
       default: return 'View'
     }
   }

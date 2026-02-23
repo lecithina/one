@@ -66,7 +66,7 @@ export function JournalView({
   onViewAssembly,
   onNavigateToEntity,
   resolveEntityName,
-  initialPlanTypes = ['SomeonePlan', 'OneInstancePlan', 'ChatPlan', 'AIPlan', 'CAPlan'],
+  initialPlanTypes = ['SomeonePlan', 'OneInstancePlan', 'ChatPlan', 'AIPlan', 'CAPlan', 'SystemEvent'],
   onSetToolbarControls,
   appMenuItems = [],
   trafficLightSpace = false,
@@ -174,7 +174,8 @@ export function JournalView({
     GroupPlan: 'Groups',
     ConnectionPlan: 'Connections',
     AIPlan: 'AI Assistants',
-    CAPlan: 'Certificates'
+    CAPlan: 'Certificates',
+    SystemEvent: 'Activities'
   }
 
   const getFilterBadgeCount = () => {
