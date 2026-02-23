@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "lib": ["ES2022"],
+    "moduleResolution": "Bundler",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "baseUrl": ".",
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "typeRoots": ["./node_modules/@types", "../../node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": [
+    "@OneObjectInterfaces.d.ts",
+    "node_modules/@refinio/one.core/@OneObjectInterfaces.d.ts",
+    "node_modules/@refinio/one.models/@OneObjectInterfaces.d.ts",
+    "src/**/*"
+  ],
+  "exclude": [
+    "**/*.js"
+  ]
+}

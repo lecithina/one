@@ -1,0 +1,45 @@
+{
+  "name": "@refinio/study.core",
+  "version": "1.0.0",
+  "description": "Study Core - Shared study lifecycle, workflows, and data import infrastructure",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "check:types": "tsc --noEmit",
+    "watch": "tsc --watch",
+    "clean": "find . -name '*.js' -not -path './node_modules/*' -not -path './packages/*' -delete"
+  },
+  "files": [
+    "dist",
+    "src/**/*.ts"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./models": "./dist/models/index.js",
+    "./models/*": "./dist/models/*",
+    "./import": "./dist/import/index.js",
+    "./import/*": "./dist/import/*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/study.core"
+  },
+  "author": "lama.one Team",
+  "license": "MIT",
+  "peerDependencies": {
+    "@refinio/one.core": "*",
+    "@refinio/one.models": "*"
+  },
+  "dependencies": {
+    "date-fns": "^2.30.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@refinio/one.core": "workspace:*",
+    "@refinio/one.models": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}
