@@ -17,3 +17,18 @@ export {
 export type {
     EvaluationResult,
 } from './TherapyRecommendationEngine.js';
+
+export {
+    handlePairingSuccess,
+    exchangeRoleCertificates,
+    handleIncomingRoleCertificate,
+    handleIncomingRoleCertChain,
+    storeAcceptedInviteRole,
+    sharePatientChannels,
+} from './PairingSuccessService.js';
+export type {
+    PairingSuccessDeps,
+    PairingSuccessResult,
+    ContactStubInfo,
+    PairingContactStore,
+} from './PairingSuccessService.js';
