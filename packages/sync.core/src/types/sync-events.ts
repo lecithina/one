@@ -27,7 +27,16 @@ export interface SyncLifecycleEvent {
     action: 'connected' | 'synced' | 'disconnected';
 }
 
-export type SyncEvent = MessageEvent | TopicEvent | ContactEvent | SyncLifecycleEvent;
+export interface CredentialEvent {
+    type: 'credential';
+    personId: string;
+    displayName?: string;
+    vcHash?: string;
+    deviceKeys?: string[];
+    devices: Array<{ publicEncryptionKey: string; instanceId?: string }>;
+}
+
+export type SyncEvent = MessageEvent | TopicEvent | ContactEvent | SyncLifecycleEvent | CredentialEvent;
 
 export type SyncEventType = SyncEvent['type'];
 

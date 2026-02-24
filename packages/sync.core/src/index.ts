@@ -21,6 +21,7 @@ export type {
     TopicEvent,
     ContactEvent,
     SyncLifecycleEvent,
+    CredentialEvent,
     SyncEventHandler,
     Unsubscribe
 } from './types/sync-events.js';

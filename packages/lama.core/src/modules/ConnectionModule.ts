@@ -374,7 +374,7 @@ export class ConnectionModule implements Module {
         getPeerTrustLevel: trustModel
           ? async (peerId) => (await trustModel.getTrustLevel(peerId as SHA256IdHash<Person>)) ?? 'unknown'
           : async () => 'unknown' as any,
-        loadObject: async (hash) => {
+        loadObject: async (hash, _type) => {
           try {
             return await getObject(hash as SHA256Hash) as unknown as Record<string, unknown>;
           } catch {

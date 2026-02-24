@@ -1,19 +1,24 @@
 import type {TrustLevel} from '@refinio/trust.core/types/trust-types.js';
-import type {ChumFilterFn, FilterFactory, SyncContext, SyncRule} from '../types/sync-types.js';
+import type {ChannelEntry, ChumFilterFn, FilterFactory, SyncContext, SyncRule} from '../types/sync-types.js';
 import type {SyncEventBus} from './SyncEventBus.js';
 import {defaultRules} from '../rules/default-rules.js';
 
 export interface SyncFilterFactoryConfig {
     /** Resolve a peer's trust level */
     getPeerTrustLevel: (peerId: string) => Promise<TrustLevel>;
-    /** Load an object from storage (for supply registration) */
-    loadObject?: (hash: string) => Promise<Record<string, unknown> | undefined>;
+    /** Load an object from storage (for supply registration).
+     *  CHUM passes content hashes for unversioned objects, idHashes for versioned.
+     *  Implementations must use the type to determine the correct storage lookup. */
+    loadObject?: (hash: string, type: string) => Promise<Record<string, unknown> | undefined>;
     /** Custom rules (merged with defaults) */
     rules?: Map<string, SyncRule>;
     /** Log filter decisions */
     log?: boolean;
     /** Event bus for domain event emission on import */
     eventBus?: SyncEventBus;
+    /** Load existing channels from storage for demand checks.
+     *  Without this, demand types are denied until ChannelInfo passes through the filter. */
+    getExistingChannels?: () => Promise<Map<string, ChannelEntry>>;
 }
 
 export class SyncFilterFactory {
@@ -32,6 +37,7 @@ export class SyncFilterFactory {
             eventBus: this.config.eventBus
         };
         let trustResolved = false;
+        let channelsLoaded = false;
 
         return async (hash: string, type: string): Promise<boolean> => {
             // Version node types are internal ONE.core infrastructure required for
@@ -48,16 +54,33 @@ export class SyncFilterFactory {
                 trustResolved = true;
             }
 
+            // Lazy-load existing channels from storage.
+            // ChannelInfo objects imported in previous sessions won't pass through this
+            // filter again (CHUM skips existing objects), so the onImported handler
+            // never fires and context.channels stays empty. Pre-populate from storage.
+            if (!channelsLoaded && this.config.getExistingChannels) {
+                const existing = await this.config.getExistingChannels();
+                for (const [key, entry] of existing) {
+                    context.channels.set(key, entry);
+                }
+                channelsLoaded = true;
+                if (this.config.log) {
+                    console.log(`[SyncFilter:import] Pre-loaded ${existing.size} channels from storage`);
+                }
+            }
+
             const rule = this.rules.get(type);
 
-            // Unknown type: deny (fail-safe)
+            // No explicit rule: allow by default.
+            // Only control-plane types (Access, IdAccess) and content types
+            // (ChatMessage, etc.) have rules — everything else is data.
             if (!rule) {
                 if (this.config.log) {
                     console.log(
-                        `[SyncFilter:import] DENY ${type} ${hash.substring(0, 8)}: unknown type`
+                        `[SyncFilter:import] ALLOW ${type} ${hash.substring(0, 8)}: no rule (default allow)`
                     );
                 }
-                return false;
+                return true;
             }
 
             // Check demands
@@ -86,7 +109,7 @@ export class SyncFilterFactory {
                 const logEnabled = this.config.log;
                 (async () => {
                     for (let attempt = 0; attempt < 5; attempt++) {
-                        const obj = await loadObject(hash);
+                        const obj = await loadObject(hash, type);
                         if (obj) {
                             if (logEnabled) {
                                 console.log(`[SyncFilter:onImported] ${type} ${hash.substring(0, 8)} loaded (attempt ${attempt + 1})`);
