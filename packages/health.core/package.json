@@ -1,0 +1,39 @@
+{
+  "name": "@refinio/health.core",
+  "version": "1.0.0",
+  "description": "Shared health platform logic — clinical models, trust, import, roles",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "check:types": "tsc --noEmit",
+    "watch": "tsc --watch",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./import": "./dist/import/index.js",
+    "./import/*": "./dist/import/*",
+    "./models/*": "./dist/models/*",
+    "./services/*": "./dist/services/*",
+    "./trust/*": "./dist/trust/*",
+    "./recipes/*": "./dist/recipes/*",
+    "./resources/*": "./dist/resources/*"
+  },
+  "peerDependencies": {
+    "@refinio/one.core": "*",
+    "@refinio/one.models": "*",
+    "@refinio/trust.core": "*",
+    "@refinio/study.core": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core": "workspace:*",
+    "@refinio/one.models": "workspace:*",
+    "@refinio/trust.core": "workspace:*",
+    "@refinio/study.core": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "^3.0.0"
+  }
+}

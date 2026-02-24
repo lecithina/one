@@ -5,10 +5,10 @@
  * When selected, the JournalDetailView shows full details on the right.
  */
 
-import { User, Layers, MessageSquare, KeyRound, Brain } from 'lucide-react'
+import { User, Layers, MessageSquare, KeyRound, Brain, UserCheck, Server, Shield, UserPlus, ClipboardList, FileText, Thermometer, Droplets, Upload, Activity } from 'lucide-react'
 import type { AssemblyWithStory } from '@refinio/assembly.core'
 
-export type EntityType = 'contact' | 'instance' | 'chat' | 'certificate' | 'unknown'
+export type EntityType = 'contact' | 'instance' | 'chat' | 'certificate' | 'activity' | 'unknown'
 
 interface JournalEntryCardProps {
   item: AssemblyWithStory
@@ -54,6 +54,14 @@ export function JournalEntryCard({
     return dotIndex > 0 ? storyId.substring(0, dotIndex) : storyId
   }
 
+  // Extract SystemEvent subtype from story ID: "SystemEvent.role:assigned(ts)" → "role:assigned"
+  const getSystemEventSubtype = (storyId: string): string => {
+    const afterDot = storyId.indexOf('.')
+    if (afterDot < 0) return ''
+    const parenIdx = storyId.indexOf('(', afterDot)
+    return parenIdx > 0 ? storyId.substring(afterDot + 1, parenIdx) : storyId.substring(afterDot + 1)
+  }
+
   const planType = getPlanType(item.story.id)
   const timestamp = item.story.created
 
@@ -71,6 +79,21 @@ export function JournalEntryCard({
         return <MessageSquare className={`${iconClass} text-green-500`} />
       case 'CAPlan':
         return <KeyRound className={`${iconClass} text-amber-500`} />
+      case 'SystemEvent': {
+        const subtype = getSystemEventSubtype(item.story.id)
+        switch (subtype) {
+          case 'user:registered': return <UserCheck className={`${iconClass} text-teal-500`} />
+          case 'instance:registered': return <Server className={`${iconClass} text-indigo-500`} />
+          case 'role:assigned': return <Shield className={`${iconClass} text-amber-500`} />
+          case 'patient:created': return <UserPlus className={`${iconClass} text-green-500`} />
+          case 'clinical:questionnaire': return <ClipboardList className={`${iconClass} text-pink-500`} />
+          case 'clinical:diary': return <FileText className={`${iconClass} text-blue-500`} />
+          case 'clinical:bodyTemperature': return <Thermometer className={`${iconClass} text-orange-500`} />
+          case 'clinical:wbc': return <Droplets className={`${iconClass} text-red-500`} />
+          case 'import:data': return <Upload className={`${iconClass} text-blue-500`} />
+          default: return <Activity className={`${iconClass} text-purple-500`} />
+        }
+      }
       default:
         return <Layers className={`${iconClass} text-gray-500`} />
     }
@@ -89,6 +112,8 @@ export function JournalEntryCard({
         return 'chat'
       case 'CAPlan':
         return 'certificate'
+      case 'SystemEvent':
+        return 'activity'
       default:
         return 'unknown'
     }
@@ -104,6 +129,7 @@ export function JournalEntryCard({
   // Get human-readable action label based on story ID pattern
   const getActionLabel = (): string => {
     const storyId = item.story.id
+    if (planType === 'SystemEvent') return ''
     if (storyId.includes('.createAI(') || storyId.includes('.createSomeone(')) return 'Created'
     if (storyId.includes('.update')) return 'Updated'
     if (storyId.includes('.delete')) return 'Deleted'
