@@ -26,3 +26,14 @@ export type {
     ConsentPurpose,
     ConsentClaims,
 } from './ConsentCertificate.js';
+
+export {
+    HEALTH_BASE_ROLES,
+    PATIENT_SHARED_CHANNEL_IDS,
+    createHealthRoleConfig,
+    createAutoSharedChannels,
+} from './HealthRoleConfig.js';
+export type {
+    HealthBaseRole,
+    PatientSharedChannelId,
+} from './HealthRoleConfig.js';
