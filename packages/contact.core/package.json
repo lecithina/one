@@ -8,25 +8,22 @@
   "exports": {
     ".": "./dist/index.js",
     "./plans/*.js": "./dist/plans/*.js",
-    "./plans/*": "./dist/plans/*"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/refinio/one-experimental.git",
-    "directory": "packages/contact.core"
+    "./plans/*": "./dist/plans/*",
+    "./invitation/*.js": "./dist/invitation/*.js",
+    "./invitation/*": "./dist/invitation/*"
   },
   "scripts": {
     "build": "tsc",
-    "check:types": "tsc --noEmit",
     "test": "vitest",
     "test:watch": "vitest --watch"
   },
   "peerDependencies": {
-    "@refinio/one.core": "*",
-    "@refinio/api": "*"
+    "@refinio/one.core": "workspace:*",
+    "@refinio/trust.core": "workspace:*"
   },
   "devDependencies": {
     "@refinio/one.core": "workspace:*",
+    "@refinio/trust.core": "workspace:*",
     "@refinio/api": "workspace:*",
     "typescript": "catalog:",
     "vitest": "catalog:",
