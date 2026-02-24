@@ -1,19 +1,21 @@
 import {type ReactElement, useEffect, useState} from 'react';
 import {QRCodeSVG} from 'qrcode.react';
 
+function checkDark(): boolean {
+    if (typeof window === 'undefined') return false;
+    return document.documentElement.classList.contains('dark')
+        || window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 function useDarkMode(): boolean {
-    const [dark, setDark] = useState(() =>
-        typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
-    );
+    const [dark, setDark] = useState(checkDark);
     useEffect(() => {
         const mq = window.matchMedia('(prefers-color-scheme: dark)');
-        const handler = (e: MediaQueryListEvent) => setDark(e.matches);
+        const handler = () => setDark(checkDark());
         mq.addEventListener('change', handler);
 
-        // Also watch for .dark class on document (tailwind class strategy)
-        const obs = new MutationObserver(() => {
-            setDark(document.documentElement.classList.contains('dark') || mq.matches);
-        });
+        // Watch for .dark class toggle (tailwind class strategy)
+        const obs = new MutationObserver(handler);
         obs.observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
 
         return () => { mq.removeEventListener('change', handler); obs.disconnect(); };
@@ -24,7 +26,7 @@ function useDarkMode(): boolean {
 export default function InvitationQRCode(props: {url: string; size?: number}): ReactElement {
     const dark = useDarkMode();
     return (
-        <div className="flex justify-center p-3 rounded-md bg-white dark:bg-zinc-900">
+        <div className="flex justify-center p-3 rounded-md" style={{backgroundColor: dark ? '#18181b' : '#ffffff'}}>
             <QRCodeSVG
                 value={props.url}
                 size={props.size ?? 192}
