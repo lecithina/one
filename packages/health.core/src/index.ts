@@ -93,6 +93,7 @@ export {
 } from './import/index.js';
 export type {
     HealthImportPlan,
+    HealthImportPlanOptions,
     HealthImportDeps,
     CustomImportHandler,
     ImportProgress,

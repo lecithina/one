@@ -15,4 +15,5 @@ export {
 } from './HealthImportPlan.js';
 export type {
     HealthImportPlan,
+    HealthImportPlanOptions,
 } from './HealthImportPlan.js';
