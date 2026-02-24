@@ -82,7 +82,6 @@
   "author": "Lama Development Team",
   "license": "MIT",
   "dependencies": {
-    "bonjour-service": "catalog:",
     "debug": "catalog:"
   },
   "peerDependencies": {
@@ -91,10 +90,14 @@
     "@refinio/one.models": "*",
     "@refinio/api": "*",
     "@refinio/trust.core": "*",
+    "bonjour-service": "*",
     "electron": "^32.3.3",
     "ws": "^8.18.3"
   },
   "peerDependenciesMeta": {
+    "bonjour-service": {
+      "optional": true
+    },
     "ws": {
       "optional": true
     },
@@ -125,6 +128,7 @@
     "@types/ws": "catalog:",
     "@typescript-eslint/eslint-plugin": "catalog:",
     "@typescript-eslint/parser": "catalog:",
+    "bonjour-service": "catalog:",
     "chai": "catalog:",
     "eslint": "catalog:",
     "eslint-config-prettier": "catalog:",
