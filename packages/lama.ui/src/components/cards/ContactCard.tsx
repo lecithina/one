@@ -292,8 +292,8 @@ export function ContactCard({
       // Call bridge methods via window.electronAPI if available
       if ((window as any).electronAPI?.invoke) {
         const [aboutResult, byResult] = await Promise.all([
-          (window as any).electronAPI.planCall('trust', 'getAttestationsAbout', { personId: id }),
-          (window as any).electronAPI.planCall('trust', 'getAttestationsBy', { personId: id })
+          (window as any).electronAPI.planInvoke('trust', 'getAttestationsAbout', { personId: id }),
+          (window as any).electronAPI.planInvoke('trust', 'getAttestationsBy', { personId: id })
         ])
         if (aboutResult?.attestations) setTrustAbout(aboutResult.attestations)
         if (byResult?.attestations) setTrustBy(byResult.attestations)

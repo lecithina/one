@@ -362,6 +362,9 @@ importers:
       '@refinio/one.core':
         specifier: workspace:*
         version: link:../one.core
+      '@refinio/trust.core':
+        specifier: workspace:*
+        version: link:../trust.core
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.11
@@ -481,6 +484,30 @@ importers:
         version: 5.7.3
       vitest:
         specifier: 'catalog:'
+        version: 3.2.4(@types/debug@4.1.12)(@types/node@22.19.11)(terser@5.44.1)(yaml@2.8.1)
+
+  packages/health.core:
+    devDependencies:
+      '@refinio/one.core':
+        specifier: workspace:*
+        version: link:../one.core
+      '@refinio/one.models':
+        specifier: workspace:*
+        version: link:../one.models
+      '@refinio/study.core':
+        specifier: workspace:*
+        version: link:../study.core
+      '@refinio/trust.core':
+        specifier: workspace:*
+        version: link:../trust.core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.19.11
+      typescript:
+        specifier: 'catalog:'
+        version: 5.7.3
+      vitest:
+        specifier: ^3.0.0
         version: 3.2.4(@types/debug@4.1.12)(@types/node@22.19.11)(terser@5.44.1)(yaml@2.8.1)
 
   packages/lama.core:
