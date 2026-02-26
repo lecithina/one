@@ -199,7 +199,8 @@ export class EventRecordingPlan {
     eventType: string,
     title: string,
     details?: Record<string, unknown>,
-    entity?: string
+    entity?: string,
+    product?: string
   ): Promise<SHA256IdHash<any> | null> {
     try {
       // Determine the entity for this assembly:
@@ -225,7 +226,7 @@ export class EventRecordingPlan {
         id: `SystemEvent.${eventType}(${Date.now()})`,
         title,
         plan: planResult.idHash,
-        product: this.ownerId as unknown as SHA256Hash<any>,
+        product: (product ?? this.ownerId) as unknown as SHA256Hash<any>,
         instanceVersion: instanceVersionHash,
         owner: this.ownerId
       });
