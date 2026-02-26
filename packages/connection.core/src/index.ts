@@ -180,11 +180,8 @@ export type { BTLEBroadcastService } from './discovery/BTLEBroadcaster.js';
 export { BTLEDiscoveryProvider } from './discovery/BTLEDiscoveryProvider.js';
 export type { BTLEDiscoveryService, BTLEDevice, BTLEScanOptions } from './discovery/BTLEDiscoveryProvider.js';
 
-// mDNS Discovery (Node.js - bonjour-service DNS-SD)
-export { MDNSDiscovery } from './services/MDNSDiscovery.js';
-export type { DiscoveredDevice as MDNSDiscoveredDevice } from './services/MDNSDiscovery.js';
-export { MDNSDiscoveryAdapter } from './services/MDNSDiscoveryAdapter.js';
-export type { MDNSDiscoveryConfig } from './services/MDNSDiscoveryAdapter.js';
+// mDNS Discovery exports are intentionally not exposed on the root barrel.
+// Import from @refinio/connection.core/services/* in Node-only code.
 
 // QuicVC Connection Manager
 export { QuicVCConnectionManager } from './services/QuicVCConnectionManager.js';

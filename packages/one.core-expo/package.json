@@ -1,0 +1,47 @@
+{
+  "name": "@refinio/one.core-expo",
+  "version": "0.1.0",
+  "description": "Expo/React Native platform adapter for @refinio/one.core",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --build",
+    "dev": "tsc --build --watch",
+    "check:types": "tsc --build --noEmit",
+    "typecheck": "tsc --build --noEmit",
+    "clean": "rm -rf dist tsconfig.tsbuildinfo tsconfig.src.tsbuildinfo"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/one.core-expo"
+  },
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "keywords": [
+    "one",
+    "expo",
+    "react-native",
+    "platform-adapter"
+  ],
+  "author": "REFINIO GmbH",
+  "license": "CC-BY-NC-SA-2.5",
+  "dependencies": {
+    "tweetnacl": "catalog:"
+  },
+  "peerDependencies": {
+    "@refinio/one.core": "*",
+    "expo": "*",
+    "expo-crypto": "*",
+    "expo-file-system": ">=19.0.0",
+    "expo-secure-store": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}
