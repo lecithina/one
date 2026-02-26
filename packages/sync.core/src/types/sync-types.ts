@@ -26,6 +26,22 @@ export interface SyncRule {
     onImported?: (hash: string, obj: Record<string, unknown>, context: SyncContext) => void;
 }
 
+export type ImportedObjectKind = 'object' | 'id' | 'blob' | 'clob';
+
+export interface ImportedObjectRef {
+    hash: string;
+    type: string;
+    kind: ImportedObjectKind;
+}
+
+export interface ImportBatch {
+    startedAtMs: number;
+    completedAtMs: number;
+    imported: ImportedObjectRef[];
+}
+
+export type ImportBatchHook = (batch: ImportBatch) => Promise<void>;
+
 /** ONE.core compatible filter signature */
 export type ChumFilterFn = (
     hash: string,

@@ -62,6 +62,7 @@
 import {initAccessManager} from './accessManager.js';
 import {createChumExporter} from './chum-exporter.js';
 import {createChumImporter} from './chum-importer.js';
+import type {ImportBatch} from './chum-importer.js';
 import {createError, type ErrorWithCode} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {BLOB, Chum, CLOB, Person} from './recipes.js';
@@ -131,6 +132,19 @@ export const onChumStart = chumStartEvent.consumer;
 const chumEndEvent = createEventSource<ChumSyncOptions>();
 
 export const onChumEnd = chumEndEvent.consumer;
+
+export interface ChumImportBatchEvent {
+    connectionId: number;
+    localPersonId: SHA256IdHash<Person>;
+    remotePersonId: SHA256IdHash<Person>;
+    chumName: string;
+    usesImportFilter: boolean;
+    batch: ImportBatch;
+}
+
+const chumImportBatchEvent = createEventSource<ChumImportBatchEvent>();
+
+export const onChumImportBatch = chumImportBatchEvent.consumer;
 
 // Uses the above two events. This has to come AFTER their initialization above so that they are
 // available when the AM tries to subscribe to the events.
@@ -404,6 +418,16 @@ async function init(
               onBeforeClobStore: hash => connPendingImports.add(hash),
               onBeforeIdObjectStore: hash => connPendingImports.add(hash),
               onBeforeObjectStore: hash => connPendingImports.add(hash),
+              onImportBatch: async (batch) => {
+                  await chumImportBatchEvent.dispatchAsync({
+                      connectionId: connection.connId,
+                      localPersonId,
+                      remotePersonId,
+                      chumName: options.chumName,
+                      usesImportFilter: !!options.importFilter,
+                      batch
+                  });
+              },
               onError: logError,
               importFilter: options.importFilter
           });
