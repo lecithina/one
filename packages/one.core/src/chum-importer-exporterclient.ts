@@ -58,8 +58,8 @@ export class ExporterClient {
     onDisconnect?: (err?: unknown) => void;
     onBlobStored?: (hash: SHA256Hash<BLOB>) => void;
     onClobStored?: (hash: SHA256Hash<CLOB>) => void;
-    onObjectStored?: (hash: SHA256Hash) => void;
-    onIdObjectStored?: (hash: SHA256IdHash) => void;
+    onObjectStored?: (hash: SHA256Hash, type?: string) => void;
+    onIdObjectStored?: (hash: SHA256IdHash, type?: string) => void;
 
     // Pre-storage callbacks - called BEFORE storage to register pending imports
     // (needed because storage events fire synchronously during store)
@@ -218,7 +218,8 @@ export class ExporterClient {
             result = await storeVersionedObjectWithMicrodataNoMerge(
                 obj,
                 microdata,
-                hash as SHA256Hash<OneVersionedObjectTypes>
+                hash as SHA256Hash<OneVersionedObjectTypes>,
+                true
             );
         } else {
             result = await storeUnversionedObjectWithMicrodata(
@@ -228,7 +229,7 @@ export class ExporterClient {
             );
         }
 
-        this.onObjectStored && this.onObjectStored(hash);
+        this.onObjectStored && this.onObjectStored(hash, obj.$type$);
 
         return result as AnyObjectCreation;
     }
@@ -334,7 +335,7 @@ export class ExporterClient {
 
         await reverseMapUpdaterForIdObject(obj, result);
 
-        this.onIdObjectStored && this.onIdObjectStored(idHash);
+        this.onIdObjectStored && this.onIdObjectStored(idHash, obj.$type$);
         idObjEvent.dispatch(result);
 
         return result;
