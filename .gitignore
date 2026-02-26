@@ -10,6 +10,7 @@ lib/
 !.changeset/README.md
 .npmrc
 *.tgz
+*.tsbuildinfo
 .node_modules*
 .claude/settings.local.json
 **/.claude/settings.local.json
