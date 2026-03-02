@@ -34,6 +34,7 @@ export interface WbcObservation {
     Monocytes?: WbcMeasurement;
     Eosinophils?: WbcMeasurement;
     Basophils?: WbcMeasurement;
+    patientId?: string;
 }
 
 const WbcMeasurementRules: RecipeRule[] = [
@@ -87,6 +88,11 @@ const WbcObservationRecipe: Recipe = {
         {
             itemprop: 'Basophils',
             itemtype: {type: 'object', rules: WbcMeasurementRules},
+            optional: true
+        },
+        {
+            itemprop: 'patientId',
+            itemtype: {type: 'string'},
             optional: true
         }
     ]

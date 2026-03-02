@@ -82,7 +82,7 @@ export default class WbcDiffModel extends Model {
 
         let property: keyof WbcObservation;
         for (property in wbcObservation) {
-            if (property !== 'acquisitionTime' && property !== '$type$') {
+            if (property !== 'acquisitionTime' && property !== '$type$' && property !== 'patientId') {
                 const wbcMeasurement = wbcObservation[property];
                 if (wbcMeasurement !== undefined) {
                     const stringNumber = wbcMeasurement.value;

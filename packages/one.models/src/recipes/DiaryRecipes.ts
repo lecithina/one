@@ -9,6 +9,9 @@ declare module '@OneObjectInterfaces' {
 export interface DiaryEntry {
     $type$: 'DiaryEntry';
     entry: string;
+    text?: string;
+    mood?: string;
+    patientId?: string;
 }
 
 const DiaryEntryRecipe: Recipe = {
@@ -18,6 +21,21 @@ const DiaryEntryRecipe: Recipe = {
         {
             itemprop: 'entry',
             itemtype: {type: 'string'}
+        },
+        {
+            itemprop: 'text',
+            itemtype: {type: 'string'},
+            optional: true
+        },
+        {
+            itemprop: 'mood',
+            itemtype: {type: 'string'},
+            optional: true
+        },
+        {
+            itemprop: 'patientId',
+            itemtype: {type: 'string'},
+            optional: true
         }
     ]
 };

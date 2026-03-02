@@ -292,7 +292,7 @@ export function JournalView({
 
         {/* Sidebar - Journal entries list */}
         <div
-          className={`border-r border-border bg-card flex flex-col flex-shrink-0 transition-all duration-300 overflow-hidden ${
+          className={`border-r border-border bg-card flex flex-col flex-shrink-0 transition-[width,min-width,max-width,transform] duration-300 overflow-hidden ${
             windowWidth < 768 ? 'fixed left-0 top-0 bottom-0 z-50' : 'relative'
           }`}
           style={{

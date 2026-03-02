@@ -9,6 +9,7 @@ declare module '@OneObjectInterfaces' {
 export interface BodyTemperature {
     $type$: 'BodyTemperature';
     temperature: number;
+    patientId?: string;
 }
 
 export const BodyTemperatureRecipe: Recipe = {
@@ -18,6 +19,11 @@ export const BodyTemperatureRecipe: Recipe = {
         {
             itemprop: 'temperature',
             itemtype: {type: 'number'}
+        },
+        {
+            itemprop: 'patientId',
+            itemtype: {type: 'string'},
+            optional: true
         }
     ]
 };
