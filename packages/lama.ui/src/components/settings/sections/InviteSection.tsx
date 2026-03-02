@@ -4,6 +4,7 @@ import { SettingsSection } from '../SettingsSection';
 import { Input } from '../../ui/input';
 import { Button } from '../../ui/button';
 import { Label } from '../../ui/label';
+import InvitationQRCode from '../../contacts/InvitationQRCode';
 
 export interface InviteSectionLabels {
   title: string;
@@ -145,6 +146,7 @@ export function InviteSection({ onCreateInvite, onAcceptInvite, labels: labelOve
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">{labels.shareHint}</p>
+              <InvitationQRCode url={inviteUrl} size={192} />
             </div>
           )}
         </div>
