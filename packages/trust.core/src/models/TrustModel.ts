@@ -98,8 +98,13 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
 
     /** Resolved role configuration (app-specific or default) */
     private readonly resolvedRoleConfig: RoleConfig<R>;
-    /** In-memory map of role assignments keyed by person ID */
-    private readonly roleAssignments: Map<string, RoleAssignment<R>> = new Map();
+    /**
+     * In-memory role cache — populated during init and by setRoleForPerson().
+     * Used ONLY for sync callers (CHUM sync rules, access grants) and
+     * issuer validation in setRoleForPerson(). All public queries should
+     * use the async methods that read from ONE.core storage.
+     */
+    private readonly roleCache: Map<string, RoleAssignment<R>> = new Map();
 
     /** Optional StoryFactory for Assembly integration */
     private storyFactory?: StoryFactoryLike;
@@ -1639,7 +1644,7 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
         issuedBy: SHA256IdHash<Person>,
         certificateId?: string
     ): Promise<void> {
-        const issuerRole = this.roleAssignments.get(issuedBy as string)?.role;
+        const issuerRole = this.roleCache.get(issuedBy as string)?.role;
 
         // Root role has no issuer — it's verified by public key
         if (role !== this.resolvedRoleConfig.rootRole) {
@@ -1660,7 +1665,7 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
                 issuedBy,
                 certificateId,
             };
-            this.roleAssignments.set(personId as string, assignment);
+            this.roleCache.set(personId as string, assignment);
             await this.persistRoleToTrustRelationship(personId, role, issuedBy);
         };
 
@@ -1742,20 +1747,40 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
         }
     }
 
+    // ── Sync cache API (for sync callers only: CHUM sync rules, access grants) ──
+
     /**
-     * Get the role assigned to a person (in-memory cache only).
-     * Prefer getRoleForPersonAsync() in async contexts for storage fallback.
+     * Get the role assigned to a person from the in-memory cache.
+     * For sync callers only (CHUM sync rules, access grants).
+     * Async callers should use getRoleForPersonAsync().
      */
-    getRoleForPerson(personId: SHA256IdHash<Person>): R | undefined {
-        return this.roleAssignments.get(personId as string)?.role;
+    getRoleForPersonCached(personId: SHA256IdHash<Person>): R | undefined {
+        return this.roleCache.get(personId as string)?.role;
     }
+
+    /**
+     * Get all persons with a specific role from the in-memory cache.
+     * For sync callers only (CHUM sync rules, access grants).
+     * Async callers should use getPersonsWithRoleAsync().
+     */
+    getPersonsWithRoleCached(role: R): SHA256IdHash<Person>[] {
+        const result: SHA256IdHash<Person>[] = [];
+        for (const assignment of this.roleCache.values()) {
+            if (assignment.role === role) {
+                result.push(assignment.personId);
+            }
+        }
+        return result;
+    }
+
+    // ── Async public API (queries ONE.core storage) ──
 
     /**
      * Get the role assigned to a person, falling back to ONE.core storage
      * if the in-memory cache misses. Updates the cache on hit.
      */
     async getRoleForPersonAsync(personId: SHA256IdHash<Person>): Promise<R | undefined> {
-        const cached = this.roleAssignments.get(personId as string)?.role;
+        const cached = this.roleCache.get(personId as string)?.role;
         if (cached) return cached;
 
         // Fall back to ONE.core storage
@@ -1764,31 +1789,12 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
     }
 
     /**
-     * Reload all role assignments from ONE.core storage into the in-memory cache.
-     * Call this when the cache may be stale (e.g., after CHUM sync events).
+     * Get all persons with a specific role. Reloads from ONE.core storage
+     * to ensure fresh data, then filters by role.
      */
-    async reloadRoles(): Promise<void> {
+    async getPersonsWithRoleAsync(role: R): Promise<SHA256IdHash<Person>[]> {
         await this.loadTrustRelationships();
-    }
-
-    /**
-     * Get the full role assignment for a person.
-     */
-    getRoleAssignment(personId: SHA256IdHash<Person>): RoleAssignment<R> | undefined {
-        return this.roleAssignments.get(personId as string);
-    }
-
-    /**
-     * Get all persons with a specific role.
-     */
-    getPersonsWithRole(role: R): SHA256IdHash<Person>[] {
-        const result: SHA256IdHash<Person>[] = [];
-        for (const assignment of this.roleAssignments.values()) {
-            if (assignment.role === role) {
-                result.push(assignment.personId);
-            }
-        }
-        return result;
+        return this.getPersonsWithRoleCached(role);
     }
 
     /**
@@ -1796,13 +1802,6 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
      */
     getRoleConfig(): RoleConfig<R> {
         return this.resolvedRoleConfig;
-    }
-
-    /**
-     * Get all role assignments.
-     */
-    getAllRoleAssignments(): RoleAssignment<R>[] {
-        return Array.from(this.roleAssignments.values());
     }
 
     /**
@@ -1837,7 +1836,7 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
      *
      * Enumerates known persons from LeuteModel, computes each person's
      * TrustRelationship idHash, loads the latest version from ONE.core,
-     * and populates knownIdHashes, trustByPublicKey, and roleAssignments.
+     * and populates knownIdHashes, trustByPublicKey, and roleCache.
      */
     private async loadTrustRelationships(): Promise<void> {
         try {
@@ -1879,7 +1878,7 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
                             this.trustByPublicKey.set(rel.peerPublicKey, rel);
                         }
                         if (rel.role) {
-                            this.roleAssignments.set(personId as string, {
+                            this.roleCache.set(personId as string, {
                                 personId,
                                 role: rel.role as R,
                                 issuedBy: (rel.roleIssuedBy || personId) as SHA256IdHash<Person>,
@@ -1922,7 +1921,7 @@ export class TrustModel<R extends string = DefaultRole> implements Model {
                         role: rel.role as R,
                         issuedBy: (rel.roleIssuedBy || personId) as SHA256IdHash<Person>,
                     };
-                    this.roleAssignments.set(personId as string, assignment);
+                    this.roleCache.set(personId as string, assignment);
                     console.log(`[TrustModel] Loaded role '${rel.role}' from storage for ${(personId as string).substring(0, 8)}`);
                     return rel.role as R;
                 }

@@ -46,8 +46,8 @@ export interface PairingContactStore {
 
 export interface PairingSuccessDeps<Role extends string = string> {
     trustModel: {
-        getRoleForPerson(personId: any): string | undefined;
-        getRoleForPersonAsync?(personId: any): Promise<string | undefined>;
+        getRoleForPersonCached(personId: any): string | undefined;
+        getRoleForPersonAsync(personId: any): Promise<string | undefined>;
         setRoleForPerson(personId: any, role: any, issuedBy: any, certId?: string): Promise<void>;
         canIssueRole(issuerRole: string, targetRole: string): boolean;
     };
@@ -77,8 +77,8 @@ export interface PairingSuccessDeps<Role extends string = string> {
     onRoleChanged?: (personId: string, role: string) => void;
     /** Returns person IDs of all study center members, for sharing patient channels. */
     getStudyCenterIds?: () => string[];
-    /** Look up a person's role (needed for role-aware channel sharing). */
-    getRoleForPerson?: (personId: string) => string | undefined;
+    /** Look up a person's role from cache (sync, for role-aware channel sharing). */
+    getRoleForPersonCached?: (personId: string) => string | undefined;
     /** Record a journal event when channels are shared. */
     recordJournalEvent?: (eventType: string, description: string, metadata?: Record<string, any>) => Promise<void>;
     /** Send a chat notification when channels are shared. */
@@ -93,12 +93,9 @@ export interface PairingSuccessResult {
     certExchanged: boolean;
 }
 
-/** Get role with async storage fallback when available */
+/** Get role from storage (async) */
 async function getRole(trustModel: PairingSuccessDeps['trustModel'], personId: any): Promise<string | undefined> {
-    if (trustModel.getRoleForPersonAsync) {
-        return trustModel.getRoleForPersonAsync(personId);
-    }
-    return trustModel.getRoleForPerson(personId);
+    return trustModel.getRoleForPersonAsync(personId);
 }
 
 // ─── Patient Channel Sharing ─────────────────────────────────────────────────
@@ -180,14 +177,14 @@ async function shareWithStudyCenter<Role extends string>(
     careProviderId: any,
     autoSharedChannels: Record<Role, readonly string[]>,
     getStudyCenterIds?: () => string[],
-    getRoleForPerson?: (personId: string) => string | undefined
+    getRoleForPersonCached?: (personId: string) => string | undefined
 ): Promise<string[]> {
     if (!getStudyCenterIds) return [];
     const allShared: string[] = [];
     for (const scId of getStudyCenterIds()) {
         if (String(scId) !== String(careProviderId)) {
             try {
-                const role = (getRoleForPerson?.(scId) ?? 'studyCenter') as Role;
+                const role = (getRoleForPersonCached?.(scId) ?? 'studyCenter') as Role;
                 const shared = await sharePatientChannels(channelManager, patientId, scId, role, autoSharedChannels);
                 allShared.push(...shared);
             } catch (err) {
@@ -358,7 +355,7 @@ export async function handlePairingSuccess<Role extends string>(
             try {
                 const myRole = (await getRole(deps.trustModel, localPersonId) ?? 'doctor') as Role;
                 const shared = await sharePatientChannels(deps.channelManager, remotePersonId, localPersonId, myRole, deps.autoSharedChannels);
-                await shareWithStudyCenter(deps.channelManager, remotePersonId, localPersonId, deps.autoSharedChannels, deps.getStudyCenterIds, deps.getRoleForPerson);
+                await shareWithStudyCenter(deps.channelManager, remotePersonId, localPersonId, deps.autoSharedChannels, deps.getStudyCenterIds, deps.getRoleForPersonCached);
                 await notifySharingEvent(deps, remotePersonId, localPersonId, shared, myRole);
                 console.log(`[PairingSuccess] Shared ${shared.length} channels after preRegisteredPatient -> patient upgrade`);
             } catch (err) {
@@ -464,7 +461,7 @@ export async function handlePairingSuccess<Role extends string>(
                 try {
                     const remoteRole = (await getRole(deps.trustModel, remotePersonId) ?? 'doctor') as Role;
                     const shared = await sharePatientChannels(deps.channelManager, localPersonId as any, remotePersonId, remoteRole, deps.autoSharedChannels);
-                    await shareWithStudyCenter(deps.channelManager, localPersonId as any, remotePersonId, deps.autoSharedChannels, deps.getStudyCenterIds, deps.getRoleForPerson);
+                    await shareWithStudyCenter(deps.channelManager, localPersonId as any, remotePersonId, deps.autoSharedChannels, deps.getStudyCenterIds, deps.getRoleForPersonCached);
                     await notifySharingEvent(deps, localPersonId, remotePersonId, shared, remoteRole);
                 } catch (err) {
                     console.warn('[PairingSuccess] Failed to share patient channels (acceptor path):', err);
@@ -617,7 +614,7 @@ export async function handleIncomingRoleCertChain<Role extends string>(
     channelManager?: PairingSuccessDeps['channelManager'],
     onRoleChanged?: (personId: string, role: string) => void,
     getStudyCenterIds?: () => string[],
-    notificationDeps?: Pick<PairingSuccessDeps, 'getRoleForPerson' | 'recordJournalEvent' | 'notifyChat' | 'getPersonName'>
+    notificationDeps?: Pick<PairingSuccessDeps, 'getRoleForPersonCached' | 'recordJournalEvent' | 'notifyChat' | 'getPersonName'>
 ): Promise<void> {
     const entries = chain.entries as RoleCertChainEntry[];
     console.log('[PairingSuccess] Received RoleCertChain:', {
@@ -700,7 +697,7 @@ export async function handleIncomingRoleCertChain<Role extends string>(
         try {
             const issuerRole = (lastEntry.issuerRole ?? 'doctor') as Role;
             const shared = await sharePatientChannels(channelManager, localPersonId as any, lastEntry.issuedBy as any, issuerRole, autoSharedChannels);
-            await shareWithStudyCenter(channelManager, localPersonId as any, lastEntry.issuedBy as any, autoSharedChannels, getStudyCenterIds, notificationDeps?.getRoleForPerson);
+            await shareWithStudyCenter(channelManager, localPersonId as any, lastEntry.issuedBy as any, autoSharedChannels, getStudyCenterIds, notificationDeps?.getRoleForPersonCached);
             if (notificationDeps) {
                 await notifySharingEvent(
                     notificationDeps as PairingSuccessDeps,
@@ -764,7 +761,7 @@ export async function handleIncomingRoleCertificate<Role extends string>(
     trustModel: PairingSuccessDeps['trustModel'],
     autoSharedChannels: Record<Role, readonly string[]>,
     channelManager?: PairingSuccessDeps['channelManager'],
-    notificationDeps?: Pick<PairingSuccessDeps, 'getRoleForPerson' | 'recordJournalEvent' | 'notifyChat' | 'getPersonName'>
+    notificationDeps?: Pick<PairingSuccessDeps, 'getRoleForPersonCached' | 'recordJournalEvent' | 'notifyChat' | 'getPersonName'>
 ): Promise<void> {
     console.log('[PairingSuccess] Received role certificate:', {
         subject: cert.subject?.substring(0, 8),
