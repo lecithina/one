@@ -69,8 +69,8 @@ export interface ChumImporterOptions {
     keepRunning?: boolean;
     pollInterval?: number;
     onFirstSync?: () => void;
-    onObjectSaved: (hash: SHA256Hash) => void;
-    onIdObjectSaved: (hash: SHA256IdHash) => void;
+    onObjectSaved: (hash: SHA256Hash, type?: string) => void;
+    onIdObjectSaved: (hash: SHA256IdHash, type?: string) => void;
     onBlobSaved: (hash: SHA256Hash<BLOB>) => void;
     onClobSaved: (hash: SHA256Hash<CLOB>) => void;
     // Pre-storage callbacks - called BEFORE storage to register pending imports
@@ -79,8 +79,23 @@ export interface ChumImporterOptions {
     onBeforeIdObjectStore?: (hash: SHA256IdHash) => void;
     onBeforeBlobStore?: (hash: SHA256Hash<BLOB>) => void;
     onBeforeClobStore?: (hash: SHA256Hash<CLOB>) => void;
+    onImportBatch?: (batch: ImportBatch) => Promise<void> | void;
     onError: (err: ErrorWithCode) => void;
     importFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
+}
+
+export type ImportedObjectKind = 'object' | 'id' | 'blob' | 'clob';
+
+export interface ImportedObjectRef {
+    kind: ImportedObjectKind;
+    hash: string;
+    type: string;
+}
+
+export interface ImportBatch {
+    startedAtMs: number;
+    completedAtMs: number;
+    imported: ImportedObjectRef[];
 }
 
 const MessageBus = createMessageBus('chum-importer');
@@ -112,6 +127,7 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
     let onFirstSyncDone = false;
     let consecutiveErrors = 0;
     let lastSyncStartTime = 0;
+    let currentCycleImports: ImportedObjectRef[] = [];
 
     // #### Push notification handling ####
     // Create a resettable promise that resolves when a push notification is received
@@ -152,10 +168,22 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
     // #### Exporter client ####
 
     const exporterClient = new ExporterClient(ws, options.importFilter);
-    exporterClient.onBlobStored = options.onBlobSaved;
-    exporterClient.onClobStored = options.onClobSaved;
-    exporterClient.onIdObjectStored = options.onIdObjectSaved;
-    exporterClient.onObjectStored = options.onObjectSaved;
+    exporterClient.onBlobStored = hash => {
+        currentCycleImports.push({kind: 'blob', hash, type: 'BLOB'});
+        options.onBlobSaved(hash);
+    };
+    exporterClient.onClobStored = hash => {
+        currentCycleImports.push({kind: 'clob', hash, type: 'CLOB'});
+        options.onClobSaved(hash);
+    };
+    exporterClient.onIdObjectStored = (hash, type) => {
+        currentCycleImports.push({kind: 'id', hash, type: type ?? 'unknown'});
+        options.onIdObjectSaved(hash, type);
+    };
+    exporterClient.onObjectStored = (hash, type) => {
+        currentCycleImports.push({kind: 'object', hash, type: type ?? 'unknown'});
+        options.onObjectSaved(hash, type);
+    };
     // Pre-storage callbacks (called BEFORE storage to register pending imports)
     exporterClient.onBeforeBlobStore = options.onBeforeBlobStore;
     exporterClient.onBeforeClobStore = options.onBeforeClobStore;
@@ -173,6 +201,7 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
 
         while (connected) {
             lastSyncStartTime = Date.now();
+            currentCycleImports = [];
             let syncHadErrors = false;
 
             const accessibleRootObjects = await exporterClient.getAccessibleRoots();
@@ -230,6 +259,20 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                 onFirstSyncDone = true;
             }
 
+            if (options.onImportBatch) {
+                try {
+                    const uniqueImports = dedupeImportedObjects(currentCycleImports);
+                    await options.onImportBatch({
+                        startedAtMs: lastSyncStartTime,
+                        completedAtMs: Date.now(),
+                        imported: uniqueImports
+                    });
+                } catch (e) {
+                    syncHadErrors = true;
+                    options.onError(e as ErrorWithCode);
+                }
+            }
+
             // Track consecutive errors for backoff
             if (syncHadErrors) {
                 consecutiveErrors++;
@@ -274,6 +317,18 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
     } finally {
         exporterClient.stop();
     }
+}
+
+function dedupeImportedObjects(imports: ImportedObjectRef[]): ImportedObjectRef[] {
+    const uniqueByKey = new Map<string, ImportedObjectRef>();
+    for (const imported of imports) {
+        const key = `${imported.kind}:${imported.hash}`;
+        if (!uniqueByKey.has(key)) {
+            uniqueByKey.set(key, imported);
+        }
+    }
+
+    return Array.from(uniqueByKey.values());
 }
 
 // #### Private process functions ####

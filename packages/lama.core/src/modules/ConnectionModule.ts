@@ -38,6 +38,7 @@ import {OEvent} from '@refinio/one.models/lib/misc/OEvent.js';
 import type {OneInstanceEndpoint} from '@refinio/one.models/lib/recipes/Leute/CommunicationEndpoints.js';
 import type {QuicVCConnectFn} from '@refinio/one.models/lib/misc/ConnectionEstablishment/routes/OutgoingQuicVCRoute.js';
 import {getInstanceIdHash, getInstanceOwnerIdHash} from '@refinio/one.core/lib/instance.js';
+import {onChumEnd, onChumImportBatch, type ChumImportBatchEvent} from '@refinio/one.core/lib/chum-sync.js';
 import {connectToInstance} from '@refinio/one.models/lib/misc/ConnectionEstablishment/protocols/ConnectToInstance.js';
 import {startChumProtocol} from '@refinio/one.models/lib/misc/ConnectionEstablishment/protocols/Chum.js';
 import {hexToUint8Array, ensureHexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
@@ -123,6 +124,17 @@ export class ConnectionModule implements Module {
 
   // Unsubscribe function for credential event listener
   private credentialEventCleanup?: () => void;
+
+  // Unsubscribe function for CHUM import batch listener
+  private chumImportBatchCleanup?: () => void;
+
+  private objectFilterFactory?: (
+    remotePersonId: SHA256IdHash<Person>
+  ) => (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
+
+  private importFilterFactory?: (
+    remotePersonId: SHA256IdHash<Person>
+  ) => (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
 
   // Key mismatch handler - platform-specific (browser shows dialog, CLI prompts, etc.)
   private keyMismatchHandler?: (remotePersonId: string, message: string) => Promise<boolean>;
@@ -383,9 +395,39 @@ export class ConnectionModule implements Module {
         },
         rules: this.deps.syncRules,
         eventBus: this.syncEventBus,
-        log: true
+        log: true,
+        deferOnImportedToBatch: true
       });
       importFilterFactory = syncFilterFactory.createImportFilterFactory();
+
+      // one.core emits one post-import batch per importer cycle.
+      // Use this to run SyncRules.onImported deterministically after storage commit
+      // instead of retrying object loads from importFilter.
+      const importBatchHookFactory = syncFilterFactory.createImportBatchHookFactory();
+      this.chumImportBatchCleanup?.();
+      const batchCleanup = onChumImportBatch.addListener(async (event: ChumImportBatchEvent) => {
+        if (event.chumName !== 'chum' || event.localPersonId !== ownerId || !event.usesImportFilter) {
+          return;
+        }
+
+        const peerBatchHook = importBatchHookFactory(event.remotePersonId);
+        await peerBatchHook({
+          startedAtMs: event.batch.startedAtMs,
+          completedAtMs: event.batch.completedAtMs,
+          imported: event.batch.imported
+        });
+      });
+      const endCleanup = onChumEnd.addListener((event) => {
+        if (event.chumName !== 'chum' || event.localPersonId !== ownerId) {
+          return;
+        }
+        syncFilterFactory.clearPeerState(event.remotePersonId);
+      });
+      this.chumImportBatchCleanup = () => {
+        batchCleanup();
+        endCleanup();
+      };
+
       console.log(`[ConnectionModule] ✅ Import filter configured (trustModel: ${!!trustModel}, syncRules: ${this.deps.syncRules?.size ?? 0})`);
     }
 
@@ -408,6 +450,8 @@ export class ConnectionModule implements Module {
       objectFilterFactory,
       importFilterFactory
     });
+    this.objectFilterFactory = objectFilterFactory;
+    this.importFilterFactory = importFilterFactory;
 
     // NOTE: No need to set oneCore.connectionsModel directly.
     // Model.connectionsModel is a getter that returns this.modules.get('connection').connectionsModel
@@ -813,10 +857,9 @@ export class ConnectionModule implements Module {
           'chum',
           this.connectionsModel.onProtocolStart,
           false, // don't disable import
-          false  // don't disable export
-          // objectFilter and importFilter omitted — the per-peer filters are only
-          // available on ConnectionsModel's private config. For auto-connected peers,
-          // the filters will be applied on subsequent CHUM reconnections via routes.
+          false,  // don't disable export
+          this.objectFilterFactory?.(connInfo.personInfo.personId),
+          this.importFilterFactory?.(connInfo.personInfo.personId)
         );
 
         console.log(`[ConnectionModule] CHUM started with ${event.displayName} device ${device.instanceId.substring(0, 8)}...`);
@@ -833,6 +876,9 @@ export class ConnectionModule implements Module {
     // Clean up credential event listener
     this.credentialEventCleanup?.();
     this.credentialEventCleanup = undefined;
+
+    this.chumImportBatchCleanup?.();
+    this.chumImportBatchCleanup = undefined;
 
     // Clean up QuicVC listener to prevent memory leak
     this.quicVCListenerCleanup?.();

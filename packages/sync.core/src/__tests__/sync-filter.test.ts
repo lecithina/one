@@ -1,17 +1,20 @@
 import {describe, it, expect, vi} from 'vitest';
 import {SyncFilterFactory} from '../services/SyncFilterFactory.js';
 import type {TrustLevel} from '@refinio/trust.core/types/trust-types.js';
+import type {SyncRule} from '../types/sync-types.js';
 
 function createFactory(opts: {
     peerTrust?: TrustLevel;
     objects?: Map<string, Record<string, unknown>>;
     log?: boolean;
+    rules?: Map<string, SyncRule>;
 }) {
     const objectStore = opts.objects ?? new Map();
     return new SyncFilterFactory({
         getPeerTrustLevel: async () => opts.peerTrust ?? 'unknown',
         loadObject: async (hash) => objectStore.get(hash),
-        log: opts.log ?? false
+        log: opts.log ?? false,
+        rules: opts.rules
     });
 }
 
@@ -83,6 +86,131 @@ describe('SyncFilterFactory import filter', () => {
 
             // Now ChatMessage should pass (channel demands 'none', peer is 'unknown')
             expect(await filter('msgHash1', 'ChatMessage')).toBe(true);
+        });
+
+        it('keeps retrying onImported long enough for delayed storage visibility', async () => {
+            let loadAttempts = 0;
+            const delayedObject = {ready: true};
+            const onImported = vi.fn();
+            const syncFactory = new SyncFilterFactory({
+                getPeerTrustLevel: async () => 'trusted',
+                loadObject: async () => {
+                    loadAttempts += 1;
+                    return loadAttempts >= 6 ? delayedObject : undefined;
+                },
+                rules: new Map([
+                    ['DelayedType', {
+                        canImport: () => true,
+                        onImported
+                    }]
+                ])
+            });
+
+            const filter = syncFactory.createImportFilter('peer1');
+            expect(await filter('delayed-hash', 'DelayedType')).toBe(true);
+
+            await new Promise((resolve) => setTimeout(resolve, 2500));
+
+            expect(onImported).toHaveBeenCalledOnce();
+            expect(loadAttempts).toBeGreaterThanOrEqual(6);
+        });
+
+        it('defers onImported side effects when batch hook mode is enabled', async () => {
+            let loadAttempts = 0;
+            const onImported = vi.fn();
+            const syncFactory = new SyncFilterFactory({
+                getPeerTrustLevel: async () => 'trusted',
+                loadObject: async () => {
+                    loadAttempts += 1;
+                    return {ready: true};
+                },
+                rules: new Map([
+                    ['DelayedType', {
+                        canImport: () => true,
+                        onImported
+                    }]
+                ]),
+                deferOnImportedToBatch: true
+            });
+
+            const filter = syncFactory.createImportFilter('peer1');
+            expect(await filter('deferred-hash', 'DelayedType')).toBe(true);
+
+            await new Promise((resolve) => setTimeout(resolve, 300));
+
+            expect(onImported).not.toHaveBeenCalled();
+            expect(loadAttempts).toBe(0);
+        });
+
+        it('runs onImported from a post-import batch hook', async () => {
+            let loadAttempts = 0;
+            const delayedObject = {ready: true};
+            const onImported = vi.fn();
+            const syncFactory = new SyncFilterFactory({
+                getPeerTrustLevel: async () => 'trusted',
+                loadObject: async () => {
+                    loadAttempts += 1;
+                    return delayedObject;
+                },
+                rules: new Map([
+                    ['DelayedType', {
+                        canImport: () => true,
+                        onImported
+                    }]
+                ]),
+                deferOnImportedToBatch: true
+            });
+
+            const runBatchHook = syncFactory.createImportBatchHook('peer1');
+            await runBatchHook({
+                startedAtMs: 10,
+                completedAtMs: 20,
+                imported: [
+                    {
+                        kind: 'object',
+                        hash: 'batch-hash',
+                        type: 'DelayedType'
+                    }
+                ]
+            });
+
+            expect(onImported).toHaveBeenCalledOnce();
+            expect(loadAttempts).toBe(1);
+        });
+
+        it('continues batch processing after one onImported handler throws', async () => {
+            const goodOnImported = vi.fn();
+            const syncFactory = new SyncFilterFactory({
+                getPeerTrustLevel: async () => 'trusted',
+                loadObject: async () => ({ready: true}),
+                rules: new Map([
+                    ['BadType', {
+                        canImport: () => true,
+                        onImported: () => {
+                            throw new Error('boom');
+                        }
+                    }],
+                    ['GoodType', {
+                        canImport: () => true,
+                        onImported: goodOnImported
+                    }]
+                ]),
+                deferOnImportedToBatch: true
+            });
+
+            const runBatchHook = syncFactory.createImportBatchHook('peer1');
+            await expect(
+                runBatchHook({
+                    startedAtMs: 10,
+                    completedAtMs: 20,
+                    imported: [
+                        {kind: 'object', hash: 'bad-hash', type: 'BadType'},
+                        {kind: 'object', hash: 'good-hash', type: 'GoodType'}
+                    ]
+                })
+            ).resolves.toBeUndefined();
+
+            expect(goodOnImported).toHaveBeenCalledOnce();
         });
     });
 
@@ -272,6 +400,29 @@ describe('SyncFilterFactory import filter', () => {
             // filter1 should allow content, filter2 should deny (no channel context)
             expect(await filter1('msg1', 'ChatMessage')).toBe(true);
             expect(await filter2('msg1', 'ChatMessage')).toBe(false);
+        });
+
+        it('clears cached peer state when requested', async () => {
+            let trustCalls = 0;
+            const syncFactory = new SyncFilterFactory({
+                getPeerTrustLevel: async () => {
+                    trustCalls += 1;
+                    return 'trusted';
+                }
+            });
+
+            const filter = syncFactory.createImportFilter('peer1');
+            expect(await filter('hash1', 'Person')).toBe(true);
+            expect(trustCalls).toBe(1);
+
+            expect(await filter('hash2', 'Keys')).toBe(true);
+            expect(trustCalls).toBe(1);
+
+            syncFactory.clearPeerState('peer1');
+
+            const filterAfterClear = syncFactory.createImportFilter('peer1');
+            expect(await filterAfterClear('hash3', 'Person')).toBe(true);
+            expect(trustCalls).toBe(2);
         });
     });
 
