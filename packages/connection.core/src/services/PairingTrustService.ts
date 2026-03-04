@@ -70,9 +70,9 @@ export async function trustPairingKeys(
         const profile = await ProfileModel.constructWithNewProfile(
           remotePersonId,
           localPersonId,
-          'trusted-peer', // Profile type
           [], // Communication endpoints (can be added later)
-          [signKey as any] // Person descriptions (the sign key)
+          [signKey as any], // Person descriptions (the sign key)
+          'trusted-peer' // category
         )
 
         if (!profile.loadedVersion) {

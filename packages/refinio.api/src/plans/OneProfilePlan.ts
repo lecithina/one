@@ -30,7 +30,6 @@ export class OneProfilePlan {
     const profile: Partial<Profile> = {
       $type$: 'Profile',
       nickname: name,
-      profileId: crypto.randomUUID(),
       personId,
       owner: personId
     };

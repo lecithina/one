@@ -130,14 +130,12 @@ export default class ProfileModel {
 
     public static async constructFromLatestVersionByIdFields(
         personId: SHA256IdHash<Person>,
-        owner: SHA256IdHash<Person>,
-        profileId: string
+        owner: SHA256IdHash<Person>
     ) {
         const idHash = await calculateIdHashOfObj({
             $type$: 'Profile',
             personId,
-            owner,
-            profileId
+            owner
         });
         const loadedModel = new ProfileModel(idHash);
         await loadedModel.loadLatestVersion();
@@ -152,7 +150,6 @@ export default class ProfileModel {
      *
      * @param personId
      * @param owner
-     * @param profileId
      * @param communicationEndpoints
      * @param personDescriptions
      * @returns The latest version of the profile or an empty profile.
@@ -160,15 +157,15 @@ export default class ProfileModel {
     public static async constructWithNewProfile(
         personId: SHA256IdHash<Person>,
         owner: SHA256IdHash<Person>,
-        profileId: string,
         communicationEndpoints: CommunicationEndpointTypes[] = [],
-        personDescriptions: PersonDescriptionTypes[] = []
+        personDescriptions: PersonDescriptionTypes[] = [],
+        category?: string
     ): Promise<ProfileModel> {
         const newProfile: Profile = {
             $type$: 'Profile',
             personId,
             owner,
-            profileId,
+            ...(category !== undefined ? {category} : {}),
             communicationEndpoint: [],
             personDescription: []
         };
@@ -186,13 +183,6 @@ export default class ProfileModel {
 
     get loadedVersion(): SHA256Hash<Profile> | undefined {
         return this.pLoadedVersion;
-    }
-
-    get profileId(): string {
-        if (this.profile === undefined) {
-            throw new Error('ProfileModel has no data (profileId)');
-        }
-        return this.profile.profileId;
     }
 
     get personId(): SHA256IdHash<Person> {
@@ -320,7 +310,7 @@ export default class ProfileModel {
     /**
      * Returns whether this model has data loaded.
      *
-     * If this returns false, then the 'personId', 'profileId' and 'owner' properties will throw and
+     * If this returns false, then the 'personId' and 'owner' properties will throw and
      * endpoints and descriptions will be empty arrays (if they haven't been modified from the
      * outside)
      */
@@ -384,10 +374,10 @@ export default class ProfileModel {
         const result = await storeVersionedObject({
             $type$: 'Profile',
             $versionHash$: this.profile.$versionHash$,
-            profileId: this.profile.profileId,
             personId: this.profile.personId,
             owner: this.profile.owner,
             nickname: this.profile.nickname,
+            category: this.profile.category,
             communicationEndpoint: epHashes.map(ep => ep.hash),
             personDescription: descHashes.map(desc => desc.hash)
         });

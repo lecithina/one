@@ -118,7 +118,7 @@ export interface ProposalSettings {
  * Discovery identity configuration - what identity to present during discovery
  */
 export interface DiscoveryIdentityConfig {
-  /** Profile ID to use for discovery (refs Profile.profileId). If not set, uses owner identity */
+  /** Profile identity hash to use for discovery. If not set, uses owner identity */
   profileId?: string;
   /** Override display name (if not using profile's nickname) */
   displayName?: string;

@@ -529,14 +529,12 @@ export class ContactsPlan {
       // Create Profile object directly (following AIContactManager pattern)
       const profileObj: {
         $type$: 'Profile';
-        profileId: string;
         personId: any;
         owner: any;
         personDescription: any[];
         communicationEndpoint: any[];
       } = {
         $type$: 'Profile' as const,
-        profileId: `contact-${personInfo.email.replace(/[^a-zA-Z0-9]/g, '_')}`,
         personId: personIdHash,
         owner: myId,
         personDescription: [personNameHash],
@@ -629,7 +627,6 @@ export class ContactsPlan {
       const profile = await ProfileModel.constructWithNewProfile(
         ensureIdHash(personId),
         myPersonId,
-        'default',
         [],
         []
       );
@@ -1115,7 +1112,6 @@ export class ContactsPlan {
         }
 
         profiles.push({
-          profileId: profile.profileId,
           profileIdHash: profile.idHash,
           personId: request.personId,
           personEmail,
@@ -1175,7 +1171,6 @@ export class ContactsPlan {
       return {
         success: true,
         profile: {
-          profileId: profile.profileId,
           profileIdHash: profile.idHash,
           personId,
           name,

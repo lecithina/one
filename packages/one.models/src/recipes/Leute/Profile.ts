@@ -15,10 +15,10 @@ import type {
 export interface Profile {
     $type$: 'Profile';
     $versionHash$?: SHA256Hash<VersionNode>;
-    profileId: string;
     personId: SHA256IdHash<Person>;
     owner: SHA256IdHash<Person>;
     nickname?: string;
+    category?: string;
     communicationEndpoint: SHA256Hash<CommunicationEndpointTypes>[];
     personDescription: SHA256Hash<PersonDescriptionTypes>[];
 }
@@ -29,11 +29,6 @@ export const ProfileRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'Profile',
     rule: [
-        {
-            itemprop: 'profileId',
-            itemtype: {type: 'string'},
-            isId: true
-        },
         {
             itemprop: 'personId',
             itemtype: {type: 'referenceToId', allowedTypes: new Set(['Person'])},
@@ -46,6 +41,11 @@ export const ProfileRecipe: Recipe = {
         },
         {
             itemprop: 'nickname',
+            itemtype: {type: 'string'},
+            optional: true
+        },
+        {
+            itemprop: 'category',
             itemtype: {type: 'string'},
             optional: true
         },
@@ -84,7 +84,7 @@ declare module '@OneObjectInterfaces' {
     }
 
     export interface OneIdObjectInterfaces {
-        Profile: Pick<Profile, '$type$' | 'personId' | 'profileId' | 'owner'>;
+        Profile: Pick<Profile, '$type$' | 'personId' | 'owner'>;
     }
 }
 

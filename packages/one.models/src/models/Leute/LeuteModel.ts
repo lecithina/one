@@ -465,7 +465,7 @@ export default class LeuteModel extends Model {
 
         const newPersonId = await createPerson(email);
         await someone.addIdentity(newPersonId);
-        return someone.createProfile('default', newPersonId, await this.myMainIdentity());
+        return someone.createProfile(newPersonId, await this.myMainIdentity());
     }
 
     /**
@@ -481,8 +481,7 @@ export default class LeuteModel extends Model {
         const newPersonId = await createPerson(email);
         const newProfile = await ProfileModel.constructWithNewProfile(
             newPersonId,
-            await this.myMainIdentity(),
-            'default'
+            await this.myMainIdentity()
         );
         // Call the hook (even if it already runs) - this ensures, that the profile was added to
         // a someone object
@@ -500,12 +499,10 @@ export default class LeuteModel extends Model {
      * Create a new profile for someone.
      *
      * @param personId - The Person for which to create the personId
-     * @param profileId - The profile id. Defaults to a random string.
      * @param ensureSomeoneId - if specified, ensure that this someone object is the found object.
      */
     public async createProfileForPerson(
         personId: SHA256IdHash<Person>,
-        profileId?: string,
         ensureSomeoneId?: SHA256IdHash<Someone>
     ): Promise<ProfileModel> {
         this.state.assertCurrentState('Initialised');
@@ -521,7 +518,6 @@ export default class LeuteModel extends Model {
         }
 
         return someone.createProfile(
-            profileId === undefined ? await createRandomString(32) : profileId,
             personId,
             await this.myMainIdentity()
         );
@@ -1231,10 +1227,10 @@ export default class LeuteModel extends Model {
                 const someone = await SomeoneModel.constructFromVersion(entry.hash);
 
                 // on sync it could happen that the first profile
-                // is not the default one, so when the default
+                // is not a self-owned one, so when a self-owned
                 // profile is synced, we should correct it.
-                if (!isMe && result.obj.profileId === 'default') {
-                    await someone.setMainProfileIfNotDefault(result.idHash);
+                if (!isMe && result.obj.owner === result.obj.personId) {
+                    await someone.upgradeMainProfileIfBetter(result.idHash);
                 }
 
                 await someone.addProfile(result.idHash);
@@ -1366,7 +1362,6 @@ export default class LeuteModel extends Model {
         return await ProfileModel.constructWithNewProfile(
             idInfo.personId,
             idInfo.personId,
-            'default',
             [
                 {
                     $type$: 'OneInstanceEndpoint',

@@ -278,14 +278,12 @@ export async function convertOneInstanceEndpointToIdentity(
  * If it existed, the OneInstanceEndpoint will be added to the existing profile.
  *
  * @param identity - The identity that is added to the profile
- * @param profileId - The profile identity string. Defaults to 'default'.
  * @param owner - The owner of the profile. If undefined use the owner personId of the Identity.
  * @param communicationEndpoints
  * @param personDescriptions
  */
 export async function convertIdentityToProfile(
     identity: Identity,
-    profileId: string = 'default',
     owner?: SHA256IdHash<Person>,
     communicationEndpoints: CommunicationEndpointTypes[] = [],
     personDescriptions: PersonDescriptionTypes[] = []
@@ -295,7 +293,6 @@ export async function convertIdentityToProfile(
     return await ProfileModel.constructWithNewProfile(
         personId,
         owner === undefined ? personId : owner,
-        profileId,
         [oneInstanceEndpoint.obj, ...communicationEndpoints],
         [{$type$: 'SignKey', key: identity.personSignKeyPublic}, ...personDescriptions]
     );

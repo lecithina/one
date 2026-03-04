@@ -57,7 +57,6 @@ export async function createProfileAndSomeoneForPerson(
         const profile = await ProfileModel.constructWithNewProfile(
             ensureIdHash(personId),
             await leuteModel.myMainIdentity(),
-            'default',
             [], // communicationEndpoints
             personDescriptions  // Descriptor objects (ProfileModel will store them)
         );
@@ -198,11 +197,10 @@ export async function handleReceivedProfile(
     console.log('[ContactCreation] Stored Profile via CHUM - hash:', storedResult.hash.substring(0, 8), 'idHash:', storedResult.idHash.substring(0, 8));
 
     // Load the Profile
-    console.log('[ContactCreation] Loading Profile for personId:', personId.substring(0, 8), 'owner:', personId.substring(0, 8), 'profileId: default');
+    console.log('[ContactCreation] Loading Profile for personId:', personId.substring(0, 8), 'owner:', personId.substring(0, 8));
     const profile = await ProfileModel.constructFromLatestVersionByIdFields(
         personId,
-        personId,
-        'default'
+        personId
     );
     console.log('[ContactCreation] ✅ Loaded Profile idHash:', profile.idHash.substring(0, 8));
 

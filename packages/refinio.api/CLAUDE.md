@@ -416,7 +416,6 @@ Contacts are automatically created when connections succeed using a three-step p
 const profile = await ProfileModel.constructWithNewProfile(
   ensureIdHash(personId),
   await leuteModel.myMainIdentity(),
-  'default',
   [], // communicationEndpoints
   []  // personDescriptions
 );

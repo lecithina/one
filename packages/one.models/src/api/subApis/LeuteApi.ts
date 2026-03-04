@@ -92,7 +92,7 @@ export default class LeuteApi implements LeuteApiType {
         // Get or create main profile
         let profile = await someone.mainProfile();
         if (!profile) {
-            profile = await ProfileModel.constructWithNewProfile(personId, personId, 'default');
+            profile = await ProfileModel.constructWithNewProfile(personId, personId);
         }
 
         // Create PersonName description

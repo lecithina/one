@@ -418,7 +418,6 @@ export class BaileysContactMapper {
             ProfileModel.constructWithNewProfile(
                 personId,
                 this.ownerId,
-                `wa:${jid.split('@')[0]}`,
                 [{ $type$: 'PhoneNumber' as const, number: phoneNumber }],
                 [{ $type$: 'PersonName' as const, name: displayName }]
             )

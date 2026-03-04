@@ -32,7 +32,6 @@ export interface ExternalKey {
 }
 
 export interface ProfileInfo {
-  profileId: string
   profileIdHash: string
   personId: string
   personEmail?: string
@@ -347,7 +346,7 @@ export function ProfileCard({
   // Subtitle showing person identity email or main profile indicator
   const subtitle = profile.isMainProfile
     ? `Main Profile - ${profile.personEmail}`
-    : profile.email || profile.profileId.slice(0, 12)
+    : profile.email || profile.profileIdHash.slice(0, 12)
 
   return (
     <ExpandableCard

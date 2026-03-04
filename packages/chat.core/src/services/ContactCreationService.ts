@@ -21,32 +21,18 @@ export async function createSomeoneObject(personId: any, profileData: any, leute
   console.log('[ContactCreation] ProfileData provided:', !!profileData)
   console.log('[ContactCreation] LeuteModel ownerId:', leuteModel?.ownerId?.substring(0, 8) || 'null')
 
-  // Create a minimal placeholder Profile object
-  // First create the profile with a temporary profileId to calculate its ID hash
-  const tempProfile = {
+  // Create a placeholder Profile object
+  // Identity is now just (personId, owner) — no profileId string needed
+  const placeholderProfile = {
     $type$: 'Profile' as const,
-    profileId: '',  // Temporary - will be replaced with actual ID hash
     personId: personId,  // The person this profile belongs to
     owner: leuteModel.ownerId || personId,  // Who created this profile (us) - NOTE: owner not creatorId
     communicationEndpoint: [],  // Will be populated by CHUM sync
     personDescription: []  // Will be populated by CHUM sync
   }
-  console.log('[ContactCreation] Created temp profile object:', JSON.stringify(tempProfile, null, 2))
+  console.log('[ContactCreation] Created placeholder profile object:', JSON.stringify(placeholderProfile, null, 2))
 
-  // Calculate what the ID hash will be
-  const profileIdHash = await calculateIdHashOfObj(tempProfile as any)
-
-  // Now create the real profile with its ID hash as profileId
-  const placeholderProfile = {
-    $type$: 'Profile' as const,
-    profileId: profileIdHash,  // The ID hash of this profile object
-    personId: personId,  // The person this profile belongs to
-    owner: leuteModel.ownerId || personId,  // Who created this profile (us)
-    communicationEndpoint: [],  // Will be populated by CHUM sync
-    personDescription: []  // Will be populated by CHUM sync
-  }
-
-  // Store the placeholder profile - this will create the same hash we calculated
+  // Store the placeholder profile
   const profileStoreResult = await storeVersionedObject(placeholderProfile as any)
   // storeVersionedObject returns {hash, obj} - extract the hash
   const profileHash = profileStoreResult.hash || profileStoreResult

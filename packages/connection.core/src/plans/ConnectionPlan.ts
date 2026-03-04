@@ -768,6 +768,8 @@ export class ConnectionPlan {
       const newProfile = await ProfileModel.constructWithNewProfile(
         remotePersonId,
         myIdentity,
+        [],
+        [],
         'contact-stub'
       );
       await leuteModel.addProfile(newProfile.idHash);

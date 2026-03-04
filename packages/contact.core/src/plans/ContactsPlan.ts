@@ -105,7 +105,6 @@ export class ContactsPlan {
             // 3. Create Profile with endpoints
             const profile = await this.nodeOneCore.storeVersionedObject({
                 $type$: 'Profile',
-                profileId: `profile-${Date.now()}`,
                 personId: request.personId,  // Owner's Person ID (referenceToId)
                 owner: request.personId,      // Owner's Person ID
                 personDescription: [personNameResult.hash],  // Array of unversioned object hashes

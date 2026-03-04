@@ -53,7 +53,6 @@ export type CertificateData<T extends OneObjectTypes = OneObjectTypes> = {
 export type ProfileData = {
     personId: SHA256IdHash<Person>;
     owner: SHA256IdHash<Person>;
-    profileId: string;
 
     profileHash: SHA256Hash<Profile>;
     profileIdHash: SHA256IdHash<Profile>;
@@ -593,7 +592,6 @@ export default class TrustedKeysManager {
         return {
             personId: profile.personId,
             owner: profile.owner,
-            profileId: profile.profileId,
 
             profileHash: profileHash,
             profileIdHash: profile.idHash,

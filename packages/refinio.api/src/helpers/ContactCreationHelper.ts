@@ -38,7 +38,6 @@ export async function createProfileAndSomeoneForPerson(
         const profile = await ProfileModel.constructWithNewProfile(
             ensureIdHash(personId),
             await leuteModel.myMainIdentity(),
-            'default',
             [], // communicationEndpoints - empty array
             []  // personDescriptions - will add after creation
         );

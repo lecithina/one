@@ -229,9 +229,9 @@ export default class SomeoneModel {
             throw new Error('We have no profiles to assign as main profile :-(');
         }
 
-        // FIRST CHOICE: A 'default' profile that is owned by the person itself
+        // FIRST CHOICE: A self-owned profile (owner === personId)
         const firstChoice = profiles.find(
-            profile => profile.profileId === 'default' && profile.owner === identity
+            profile => profile.owner === identity
         );
 
         if (firstChoice !== undefined) {
@@ -240,16 +240,7 @@ export default class SomeoneModel {
             return;
         }
 
-        // SECOND CHOICE: Another 'default' profile
-        for (const profile of profiles) {
-            if (profile.profileId === 'default') {
-                s.mainProfile = profile.idHash;
-                await this.saveAndLoad();
-                return;
-            }
-        }
-
-        // THIRD CHOICE: Any other profile
+        // SECOND CHOICE: Any other profile
         s.mainProfile = profiles[0].idHash;
         await this.saveAndLoad();
     }
@@ -294,13 +285,13 @@ export default class SomeoneModel {
     }
 
     /**
-     * Set the main profile only when the saved profile is not the main profile.
+     * Upgrade the main profile if the candidate is better (self-owned beats other-owned).
      *
      * Throws if the identity referenced by this profile is not managed by this someone object.
      *
      * @param profile
      */
-    public async setMainProfileIfNotDefault(profile: SHA256IdHash<Profile>): Promise<void> {
+    public async upgradeMainProfileIfBetter(profile: SHA256IdHash<Profile>): Promise<void> {
         const s = this.someone;
 
         const profileObj = await getIdObject(profile);
@@ -314,11 +305,13 @@ export default class SomeoneModel {
 
         const mainProfileObj = await getIdObject(s.mainProfile);
 
-        if (mainProfileObj.profileId === 'default') {
+        // Current main profile is already self-owned — keep it
+        if (mainProfileObj.owner === mainProfileObj.personId) {
             return;
         }
 
-        if (profileObj.profileId !== 'default') {
+        // Candidate is not self-owned — no upgrade
+        if (profileObj.owner !== profileObj.personId) {
             return;
         }
 
@@ -408,14 +401,12 @@ export default class SomeoneModel {
     /**
      * Create a new profile for a specific person.
      *
-     * @param profileId
      * @param personId
      * @param owner
      * @param communicationEndpoints
      * @param personDescriptions
      */
     public async createProfile(
-        profileId: string,
         personId: SHA256IdHash<Person>,
         owner: SHA256IdHash<Person>,
         communicationEndpoints: CommunicationEndpointTypes[] = [],
@@ -424,7 +415,6 @@ export default class SomeoneModel {
         const profile = await ProfileModel.constructWithNewProfile(
             personId,
             owner,
-            profileId,
             communicationEndpoints,
             personDescriptions
         );
@@ -575,15 +565,14 @@ export default class SomeoneModel {
             const profileIdObjs = await Promise.all(
                 profileHashes.map(idHash => getIdObject<Profile>(idHash))
             );
-            const defaultProfileIdObjs = profileIdObjs.filter(
-                profile => profile.profileId === 'default'
+            const selfOwnedProfileIdObjs = profileIdObjs.filter(
+                profile => profile.owner === profile.personId
             );
             const defaultProfiles = await Promise.all(
-                defaultProfileIdObjs.map(async idObj =>
+                selfOwnedProfileIdObjs.map(async idObj =>
                     ProfileModel.constructFromLatestVersionByIdFields(
                         idObj.personId,
-                        idObj.owner,
-                        idObj.profileId
+                        idObj.owner
                     )
                 )
             );

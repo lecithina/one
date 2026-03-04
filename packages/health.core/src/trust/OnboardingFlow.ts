@@ -50,7 +50,7 @@ export interface OnboardingCallbacks {
     /** Create a patient profile placeholder (no keys) */
     createPatientProfile(name: string, metadata?: Record<string, string>): Promise<string>;
     /** Generate a QR invite token linked to a profile */
-    createInvite(profileId: string): Promise<{token: string; qrData: string}>;
+    createInvite(profileIdHash: string): Promise<{token: string; qrData: string}>;
     /** Connect to remote peer via comm server using invite token */
     connect(token: string): Promise<void>;
     /** Exchange public keys with connected peer */

@@ -232,7 +232,6 @@ export default class AIApi {
         // Create Profile with AI as BOTH personId AND owner
         const profileObj: Profile = {
             $type$: 'Profile',
-            profileId: 'default',
             personId: personId,
             owner: personId,  // AI owns its own profile for signing
             communicationEndpoint: [],

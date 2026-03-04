@@ -81,7 +81,6 @@ export class TrustPlan {
       const profile = await this.deps.ProfileModel.constructWithNewProfile(
         remotePersonId,
         localPersonId,
-        'default',
         [],
         [signKey]
       );

@@ -285,3 +285,33 @@ Connection plugins provide layered functionality for WebSocket connections:
 - **PromisePlugin** - Promise-based request/response pattern
 - **StatisticsPlugin** - Connection statistics tracking
 - **WebSocketPlugin** - WebSocket transport layer
+
+## Contact Creation: Use addProfile Hook, Not Low-Level Storage
+
+When creating contacts programmatically (e.g. during data import), **never** manually assemble Someone/Profile objects with `storeVersionedObject`. Use the existing `ProfileModel` + `LeuteModel.addProfile()` pattern instead.
+
+**Wrong** (manual low-level assembly):
+```typescript
+// DON'T: manually create Profile + Someone + call addSomeoneElse
+const profileResult = await storeVersionedObject({ $type$: 'Profile', ... });
+const someoneResult = await storeVersionedObject({ $type$: 'Someone', ... });
+await leuteModel.addSomeoneElse(someoneResult.idHash);
+```
+
+**Right** (use model APIs):
+```typescript
+const profile = await ProfileModel.constructWithNewProfile(
+    personId, ownerId, [], [personDescriptions]
+);
+await leuteModel.addProfile(profile.idHash);
+```
+
+**Why**: `addProfile` triggers the `addProfileFromResult` hook which:
+1. Checks if a Someone already exists in `leute.other` for this person
+2. If not, creates one via `SomeoneModel.constructWithNewSomeone` + `addSomeoneElse`
+3. If yes, adds the profile to the existing Someone
+4. Emits `onProfileUpdate` and `onNewOneInstanceEndpoint` events
+
+This is the same code path used by CHUM sync. Manual assembly bypasses all of this — objects end up in storage but invisible to the contact list because they're never added to `leute.other`.
+
+For fully idempotent contact creation (Person + Profile + Someone), see also `LeuteModel.createSomeoneWithShallowIdentity(email)`.

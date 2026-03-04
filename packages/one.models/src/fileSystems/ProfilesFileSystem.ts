@@ -63,9 +63,9 @@ export default class ProfilesFileSystem extends EasyFileSystem {
                 const profileCerts = await this.leuteModel.trust.getCertificates(profileObj.hash);
                 const personNames = profile.descriptionsOfType('PersonName');
                 const isMain = mainProfile.idHash === profile.idHash;
-                const isDefault = profile.profileId === 'default';
+                const isSelfOwned = profile.owner === profile.personId;
                 dir.set(
-                    `${isMain ? 'Main_' : ''}${isDefault ? 'Default_' : ''}${
+                    `${isMain ? 'Main_' : ''}${isSelfOwned ? 'Self_' : ''}${
                         personNames.length > 0 ? `${personNames[0].name}_` : ''
                     }${profile.idHash}.txt`,
                     {

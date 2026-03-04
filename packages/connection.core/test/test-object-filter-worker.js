@@ -191,7 +191,6 @@ async function initializeInstance() {
           const profile = await ProfileModel.constructWithNewProfile(
             remotePersonId,
             localPersonId,
-            'default',
             [],
             [signKey]
           );

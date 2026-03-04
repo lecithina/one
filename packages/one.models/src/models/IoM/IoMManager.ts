@@ -295,7 +295,6 @@ export default class IoMManager {
         const profile = await ProfileModel.constructWithNewProfile(
             identity,
             identity,
-            'default',
             [endpoint],
             [
                 {

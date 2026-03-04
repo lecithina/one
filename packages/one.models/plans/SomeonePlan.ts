@@ -125,7 +125,6 @@ export class SomeonePlan {
                 const profile = await ProfileModel.constructWithNewProfile(
                     ensureIdHash(request.personId),
                     ensureIdHash(owner),
-                    'default',
                     [], // communicationEndpoints
                     []  // personDescriptions
                 );
@@ -142,7 +141,6 @@ export class SomeonePlan {
                     // Create updated profile with PersonName
                     const updatedProfile = {
                         $type$: 'Profile' as const,
-                        profileId: profile.profileId,
                         personId: profile.personId,
                         owner: profile.owner,
                         personDescription: [personNameResult.hash],

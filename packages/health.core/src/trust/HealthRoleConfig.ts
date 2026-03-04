@@ -64,11 +64,11 @@ export function createHealthRoleConfig<R extends string>(
         },
         therapist: {
             canIssueRole: ['patient'],
-            issuedBy: ['studyCenter', 'doctor'],
+            issuedBy: ['studyCenter', 'doctor', 'patient'],
             canSignIdentity: ['studyCenter', 'doctor', 'patient'],
         },
         patient: {
-            canIssueRole: [],
+            canIssueRole: ['therapist'],
             issuedBy: ['studyCenter', 'doctor', 'therapist'],
             canSignIdentity: ['studyCenter', 'doctor', 'therapist'],
         },

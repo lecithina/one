@@ -2144,8 +2144,7 @@ export default class ChannelManager {
                                 if (metadataObj.$type$ === 'Profile') {
                                     const newProfile: Profile = {
                                         ...metadataObj,
-                                        owner: myId,
-                                        profileId: `ChannelAttachedProfile ${entry.channelInfoIdHash} ${entry.channelInfo.participants.substring(0, 16)}`
+                                        owner: myId
                                     };
 
                                     try {
@@ -2590,11 +2589,10 @@ export default class ChannelManager {
                         console.log(`[CHANNEL-POST:${postId}] metadata: found ${profiles.length} profiles for author`);
                         const defaultProfile = profiles.filter(
                             profile =>
-                                profile.profileId === 'default' &&
                                 profile.owner === author &&
                                 profile.personId === author
                         );
-                        console.log(`[CHANNEL-POST:${postId}] metadata: ${defaultProfile.length} matching default profiles (owner===author && personId===author)`);
+                        console.log(`[CHANNEL-POST:${postId}] metadata: ${defaultProfile.length} matching self-owned profiles (owner===author && personId===author)`);
                         if (
                             defaultProfile.length > 0 &&
                             defaultProfile[0].loadedVersion !== undefined

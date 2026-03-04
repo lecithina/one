@@ -62,7 +62,6 @@ connectionsModel.pairing.onPairingSuccess(
         const profile = await ProfileModel.constructWithNewProfile(
             remotePersonId,
             localPersonId,
-            'default',
             [],
             [signKey]
         );

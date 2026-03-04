@@ -23,7 +23,6 @@ export interface Someone {
 
 export interface Profile {
     $type$: 'Profile'
-    profileId: string
     personId: SHA256IdHash<Person>
     owner: SHA256IdHash<Person>
     personDescription?: SHA256Hash<any>[]
@@ -208,7 +207,6 @@ export class SomeonePlan {
         // 2. Create Profile for the owner
         const profile: Profile = {
             $type$: 'Profile',
-            profileId: 'default',
             personId: request.personId,
             owner: request.personId,
             personDescription: personDescriptions,

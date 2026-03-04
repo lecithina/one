@@ -334,7 +334,6 @@ export class AIManager {
       const myId = await this.leuteModel.myMainIdentity();
       const profileObj: any = {
         $type$: 'Profile' as const,
-        profileId: `ai:${aiId}`,
         personId: personIdHash,
         owner: myId,
         nickname: name,
@@ -1037,10 +1036,8 @@ export class AIManager {
 
       // 6. Create new Profile with SignKey
       const myId = await this.leuteModel.myMainIdentity();
-      const newProfileId = `ai:${newName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
       const newProfileObj: any = {
         $type$: 'Profile' as const,
-        profileId: newProfileId,
         personId: newPersonId,
         owner: myId,
         nickname: newName,
