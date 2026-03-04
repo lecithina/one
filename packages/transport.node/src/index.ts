@@ -15,6 +15,10 @@ export type { RTCIceServer } from './ice-config.js'
 // Plans
 export { TransportPlanImpl } from './plans/TransportPlanImpl.js'
 
+// NetBird client
+export { NetBirdClient } from './netbird/NetBirdClient.js'
+export type { NetBirdPeer, NetBirdLocalState, NetBirdClientOptions, ExecCommand } from './netbird/NetBirdClient.js'
+
 // Re-export types from transport.core for convenience
 export type {
   Transport,
